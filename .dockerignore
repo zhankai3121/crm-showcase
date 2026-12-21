@@ -1,0 +1,37 @@
+# 建置 context 的白名單(預設拒絕)。
+#
+# 為什麼是白名單:Dockerfile 寫錯映像跑不起來,你會知道;.dockerignore 少一行,
+# 映像跑得很好,機密安靜地躺在裡面。黑名單注定會漏——明天有人加了 secrets.yaml,
+# 沒人記得更新。白名單的代價是加新目錄要記得放行,但那會立刻 build 失敗(大聲的失敗)。
+#
+# 驗證映像內沒有機密:
+#   docker create --name _chk <image> && docker export _chk | tar -tv \
+#     | grep -Ei '\.(env|pem|key|p12)$|\.git/|\.ssh/'; docker rm _chk
+
+# 1) 全部排除
+*
+
+# 2) 明確放行建置需要的
+!apps/dbap/
+!apps/api/
+!apps/front/
+!apps/front-member/
+!docker/
+
+# 3) 放行目錄裡仍不該進映像的東西
+**/.env
+**/.env.*
+**/.git
+**/.github
+**/vendor/
+**/node_modules/
+**/dist/
+**/tests/
+**/storage/logs/
+**/storage/framework/cache/
+**/storage/framework/sessions/
+**/storage/framework/views/
+**/bootstrap/cache/*.php
+**/.phpunit.result.cache
+**/phpstan-baseline.neon
+**/*.sqlite

@@ -1,0 +1,91 @@
+/* ============================================================
+   Design Tokens — 起手檔(深色「開發者主控台」主題,Tokyo Night 系)
+   規則:所有 UI 都引用這裡的變數,不要在元件裡寫死顏色/字體/時長。
+   字體自架(@fontsource,見 03-前端 C2.6):不打 fonts.googleapis.com。
+   理由有三——正式環境 CSP 是 default-src 'self',外部字體會被擋掉;
+   少一個第三方 host 就少一次 DNS/TLS 與一份訪客紀錄;離線 / 內網也長得一樣。
+   ============================================================ */
+
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/jetbrains-mono';
+
+:root {
+  /* ---- 字體(避開 Inter/Arial)---- */
+  --font-display: 'Space Grotesk Variable', sans-serif;       /* 標題 / 品牌 / 空狀態 */
+  --font-ui:      'Plus Jakarta Sans Variable', sans-serif;   /* 內文 / 介面 */
+  --font-mono:    'JetBrains Mono Variable', monospace;       /* API key / ID / 數字 / 程式碼 */
+
+  /* ---- 色彩:深色基底 + 尖銳對比色 ---- */
+  --bg:           #1a1b26;   /* 主背景 */
+  --bg-elevated:  #1f2335;   /* 浮起背景 */
+  --surface:      #24283b;   /* 卡片 / 面板 */
+  --surface-2:    #2f344d;   /* 巢狀面板 / hover */
+  --border:       #3b4261;   /* 細邊框 */
+  --border-soft:  #2a2e42;
+
+  --text:         #c0caf5;   /* 主文字 */
+  --text-muted:   #7a82a8;   /* 次要文字 */
+  --text-faint:   #565f89;   /* 提示 / disabled */
+
+  --accent:       #2ac3de;   /* 主導色(尖銳青) — 主要 CTA / 焦點 */
+  --accent-2:     #bb9af7;   /* 對比色(紫) — 次要強調 */
+  --accent-ink:   #11131c;   /* 放在 accent 底色上的文字 */
+
+  --success:      #9ece6a;
+  --warning:      #e0af68;
+  --danger:       #f7768e;
+  --info:         #7dcfff;
+
+  /* ---- 圓角 ---- */
+  --radius-sm: 6px;
+  --radius:    10px;
+  --radius-lg: 16px;
+
+  /* ---- 陰影 / 深度(克制,靠邊框+微光營造）---- */
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.3);
+  --shadow:    0 8px 24px rgba(0,0,0,.35);
+  --glow:      0 0 0 1px rgba(42,195,222,.25), 0 0 24px rgba(42,195,222,.12);
+
+  /* ---- 背景特效(外殼/登入頁用,別放資料區後面)---- */
+  --bg-gradient: radial-gradient(1200px 600px at 80% -10%, rgba(122,162,247,.10), transparent 60%),
+                 radial-gradient(900px 500px at -10% 110%, rgba(187,154,247,.08), transparent 60%);
+
+  /* ---- 動態 ---- */
+  --motion-fast: 150ms;
+  --motion-base: 300ms;
+  --motion-slow: 600ms;
+  --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);   /* 進場用,有「衝進來再穩住」感 */
+  --ease-inout:  cubic-bezier(0.65, 0, 0.35, 1);
+  --stagger:     60ms;                             /* 錯落開場的單位間隔 */
+}
+
+/* 尊重使用者偏好:關閉動畫(也對熟手友善) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ============================================================
+   接到 Tailwind / HeroUI 的方式(備忘,實作時照做):
+
+   1) tailwind.config:把字體與顏色指到這些變數
+      theme: { extend: {
+        fontFamily: {
+          display: ['var(--font-display)'], sans: ['var(--font-ui)'], mono: ['var(--font-mono)'],
+        },
+        colors: {
+          bg: 'var(--bg)', surface: 'var(--surface)', border: 'var(--border)',
+          accent: 'var(--accent)', … 其餘同上
+        },
+      }}
+
+   2) HeroUI:在它的 plugin theme 用同一組變數覆寫(primary=accent、focus=accent…),
+      圓角用 --radius*,別用預設色票。
+
+   3) 全域:body { background: var(--bg); color: var(--text); font-family: var(--font-ui); }
+      登入頁/外殼再疊 background-image: var(--bg-gradient);
+   ============================================================ */

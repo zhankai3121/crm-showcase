@@ -1,0 +1,68 @@
+/* ============================================================
+   Design Tokens — front-member(會員自助前端)
+   明亮、友善、乾淨的會員面主題(刻意不同於管理後台 front 的深色 IDE 調)。
+   規則:所有 UI 都引用這裡的變數,不要在元件裡寫死顏色/字體/時長。
+   ============================================================ */
+
+@import '@fontsource-variable/outfit';
+@import '@fontsource-variable/manrope';
+@import '@fontsource-variable/jetbrains-mono';
+
+:root {
+  /* ---- 字體(明亮友善,異於 front)---- */
+  --font-display: 'Outfit Variable', sans-serif;        /* 標題 / 品牌 */
+  --font-ui:      'Manrope Variable', sans-serif;        /* 內文 / 介面 */
+  --font-mono:    'JetBrains Mono Variable', monospace;  /* ID / 數字 */
+
+  /* ---- 色彩:明亮基底 + 暖紫主導色 ---- */
+  --bg:           #f6f7fb;   /* 主背景(柔白)*/
+  --bg-elevated:  #ffffff;   /* 浮起背景 */
+  --surface:      #ffffff;   /* 卡片 / 面板 */
+  --surface-2:    #f1f2f8;   /* 巢狀面板 / hover */
+  --border:       #e3e5ee;   /* 細邊框 */
+  --border-soft:  #eef0f6;
+
+  --text:         #1f2330;   /* 主文字(近黑,清晰)*/
+  --text-muted:   #5b6173;   /* 次要文字 */
+  --text-faint:   #9aa0b2;   /* 提示 / disabled */
+
+  --accent:       #6d5efc;   /* 主導色(暖紫)— 主要 CTA / 焦點 */
+  --accent-2:     #18b8a6;   /* 對比色(青綠)— 次要強調 */
+  --accent-ink:   #ffffff;   /* 放在 accent 底色上的文字 */
+
+  --success:      #1aa86b;
+  --warning:      #d9920a;
+  --danger:       #e0445e;
+  --info:         #2f8de4;
+
+  /* ---- 圓角(會員面稍圓潤、親和)---- */
+  --radius-sm: 8px;
+  --radius:    14px;
+  --radius-lg: 22px;
+
+  /* ---- 陰影 / 深度(明亮主題用柔陰影營造浮起感)---- */
+  --shadow-sm: 0 1px 2px rgba(31,35,48,.06);
+  --shadow:    0 12px 32px rgba(79,70,180,.10);
+  --glow:      0 0 0 4px rgba(109,94,252,.14);
+
+  /* ---- 背景特效(登入頁 / 外殼用,柔和光暈)---- */
+  --bg-gradient: radial-gradient(900px 500px at 85% -10%, rgba(109,94,252,.14), transparent 60%),
+                 radial-gradient(800px 480px at -5% 108%, rgba(24,184,166,.12), transparent 60%);
+
+  /* ---- 動態 ---- */
+  --motion-fast: 150ms;
+  --motion-base: 300ms;
+  --motion-slow: 600ms;
+  --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-inout:  cubic-bezier(0.65, 0, 0.35, 1);
+  --stagger:     60ms;
+}
+
+/* 尊重使用者偏好:關閉動畫 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

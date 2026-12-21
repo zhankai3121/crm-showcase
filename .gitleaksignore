@@ -1,0 +1,6 @@
+# gitleaks 誤報白名單:一行一個 fingerprint(<commit>:<file>:<rule>:<line>)。
+# 只放「確認不是機密」的項目,並註明理由;真的外洩要 rotate,不是加進這裡。
+
+# docs/API.md 的 curl 範例佔位字串 `Bearer sk_live_...`(非金鑰)。現行文件已改成 <你的 API 金鑰>,
+# 但 gitleaks 掃整個歷史,舊 commit 仍會命中。
+f8aed780a0ed99afade47fed7432423f031dd209:docs/API.md:curl-auth-header:45

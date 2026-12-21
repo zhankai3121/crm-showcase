@@ -1,0 +1,12 @@
+{
+  "name": "crm-e2e",
+  "private": true,
+  "type": "module",
+  "description": "E2E 煙霧測試(playwright)。版本必須與官方映像 tag 一致。",
+  "scripts": {
+    "smoke": "node smoke.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.56.0"
+  }
+}

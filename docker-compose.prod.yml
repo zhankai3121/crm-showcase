@@ -1,0 +1,261 @@
+# CRM 平台 — 正式環境 compose(單機部署)。
+#
+# 與 docker-compose.yml(開發)的差別:
+#   - 不掛原始碼 volume:跑的是建置好的映像,內容不可變(opcache validate_timestamps=0 才安全)
+#   - 前端跑 nginx 靜態檔,不是 vite dev server
+#   - 執行期硬化:非 root、唯讀根檔案系統、cap_drop ALL、no-new-privileges、資源上限
+#   - 有 scheduler 服務:dbap-scheduler(關帳 / 催繳 / 異常掃描)、api-scheduler(用量回報 usage:flush)
+#
+# 用法:
+#   export IMAGE_TAG=<git-sha>            # 部署一律用不可變 tag / digest,不用 latest
+#   bash bin/build-images.sh              # 建置並掃描
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# 機密:全部從環境注入(.env.prod),不烘進映像。見 docs/RUNBOOK.md。
+
+x-php-hardening: &php_hardening
+  restart: unless-stopped
+  user: "82:82"                 # alpine 的 www-data
+  read_only: true               # 攻擊者無法寫 webshell:把「取得程式碼執行」限制在單次請求生命週期
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  tmpfs:
+    - /tmp:size=64M,mode=1777
+  mem_limit: 512m
+  pids_limit: 256
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+x-nginx-hardening: &nginx_hardening
+  restart: unless-stopped
+  user: "101:101"               # 映像裡的 nginx 使用者
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  tmpfs:
+    # uid/gid 必須指定:tmpfs 預設 root 擁有,非 root 的 nginx 建不了 client_temp 就起不來
+    - /tmp:size=32M,mode=1777
+    - /var/cache/nginx:size=32M,uid=101,gid=101
+  mem_limit: 128m
+  pids_limit: 128
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  # ============ 基礎設施 ============
+  mysql:
+    image: mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+    command: --default-authentication-plugin=mysql_native_password
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?}
+      MYSQL_USER: ${MYSQL_USER:?}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+    volumes:
+      - mysqldata:/var/lib/mysql
+      # 基礎設定(字元集 / 嚴格模式 / UTC / 慢查詢 / require_secure_transport),見 06-資料庫 C1.1
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/crm.cnf:ro
+      # 初始化時把自簽 CA 複製到 mysqlcerts(應用連線要用它走 TLS,DB-21)
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+      - mysqlcerts:/certs
+    # 不對 host 公開:只有 compose 網路內的服務連得到
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    mem_limit: 1g
+
+  redis:
+    image: redis:7.4-alpine@sha256:ff02b58f971e7d7d156a1267e283fcbbeee91773b6aa36c49dac28ecfe28eadf
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 384m
+
+  # ============ dbap:控制平面 ============
+  dbap-app:
+    <<: *php_hardening
+    image: crm-dbap:${IMAGE_TAG:?IMAGE_TAG 未設定:部署一律用不可變 tag(git sha),不要用 latest}
+    env_file: [./.env.prod]
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+    volumes:
+      - dbap-storage:/app/storage          # log / 上傳檔案要在唯讀 rootfs 外面活著
+      - mysqlcerts:/certs:ro               # DB TLS 的 CA(DB_SSL / MYSQL_ATTR_SSL_CA)
+    tmpfs:
+      - /tmp:size=64M,mode=1777
+      - /app/bootstrap/cache:size=32M,uid=82,gid=82
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  dbap-web:
+    <<: *nginx_hardening
+    image: crm-dbap-web:${IMAGE_TAG:?}
+    depends_on:
+      dbap-app: { condition: service_healthy }
+
+  # 佇列 worker。Docker 的 restart 取代 Supervisor 的角色。
+  dbap-horizon:
+    <<: *php_hardening
+    image: crm-dbap:${IMAGE_TAG:?}
+    command: ["php", "artisan", "horizon"]
+    env_file: [./.env.prod]
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+    volumes:
+      - dbap-storage:/app/storage
+      - mysqlcerts:/certs:ro
+    tmpfs:
+      - /tmp:size=64M,mode=1777
+      - /app/bootstrap/cache:size=32M,uid=82,gid=82
+    healthcheck:
+      test: ["CMD", "php", "artisan", "horizon:status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      redis: { condition: service_healthy }
+
+  # 排程:關帳(billing:close-due)、催繳(billing:dunning)、異常掃描、token 清理全靠這個。
+  # 開發用 compose 沒有這個服務——正式環境少了它,帳單不會自己開。
+  dbap-scheduler:
+    <<: *php_hardening
+    image: crm-dbap:${IMAGE_TAG:?}
+    command: ["php", "artisan", "schedule:work"]
+    # 映像內建的 HEALTHCHECK 探的是 php-fpm,這個容器跑的是排程器 → 一定失敗。
+    # 排程器沒有便宜可靠的健康探針,靠 restart: unless-stopped 兜住。
+    healthcheck:
+      disable: true
+    env_file: [./.env.prod]
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+    volumes:
+      - dbap-storage:/app/storage
+      - mysqlcerts:/certs:ro
+    tmpfs:
+      - /tmp:size=64M,mode=1777
+      - /app/bootstrap/cache:size=32M,uid=82,gid=82
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  # ============ api:資料平面 ============
+  api-app:
+    <<: *php_hardening
+    image: crm-api:${IMAGE_TAG:?}
+    env_file: [./.env.prod.api]
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+    volumes:
+      - api-storage:/app/storage
+    tmpfs:
+      - /tmp:size=64M,mode=1777
+      - /app/bootstrap/cache:size=32M,uid=82,gid=82
+    depends_on:
+      redis: { condition: service_healthy }
+
+  api-web:
+    <<: *nginx_hardening
+    image: crm-api-web:${IMAGE_TAG:?}
+    depends_on:
+      api-app: { condition: service_healthy }
+
+  api-horizon:
+    <<: *php_hardening
+    image: crm-api:${IMAGE_TAG:?}
+    command: ["php", "artisan", "horizon"]
+    healthcheck:
+      test: ["CMD", "php", "artisan", "horizon:status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    env_file: [./.env.prod.api]
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+    volumes:
+      - api-storage:/app/storage
+    tmpfs:
+      - /tmp:size=64M,mode=1777
+      - /app/bootstrap/cache:size=32M,uid=82,gid=82
+    depends_on:
+      redis: { condition: service_healthy }
+
+  # api 排程器:`usage:flush` 每分鐘把用量送進 dbap(計費依據)。沒有它,超量費永遠是 0。
+  api-scheduler:
+    <<: *php_hardening
+    image: crm-api:${IMAGE_TAG:?}
+    command: ["php", "artisan", "schedule:work"]
+    # 同 dbap-scheduler:映像的 HEALTHCHECK 探 php-fpm,排程器容器一定不過,關掉;靠 restart 兜住。
+    # 真正的「有沒有在跑」看 usage:processing / usage:pending 長度與 dbap usage_records 的最新時間(RUNBOOK §5.2)。
+    healthcheck:
+      disable: true
+    env_file: [./.env.prod.api]
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+    volumes:
+      - api-storage:/app/storage
+    tmpfs:
+      - /tmp:size=64M,mode=1777
+      - /app/bootstrap/cache:size=32M,uid=82,gid=82
+    depends_on:
+      redis: { condition: service_healthy }
+
+  # ============ 前端(靜態檔 + 同網域轉發)============
+  front:
+    <<: *nginx_hardening
+    image: crm-front:${IMAGE_TAG:?}
+    depends_on:
+      dbap-web: { condition: service_healthy }
+
+  front-member:
+    <<: *nginx_hardening
+    image: crm-front-member:${IMAGE_TAG:?}
+    depends_on:
+      dbap-web: { condition: service_healthy }
+
+  # ============ 對外入口:Cloudflare Tunnel ============
+  # 只公開兩個前端;dbap / api 不上外網(瀏覽器要的 /admin、/member、/storage
+  # 由前端 nginx 在 compose 網路內轉給 dbap-web)。CF 儀表板的 public hostname:
+  #   crm-agent.example.com  → http://front:8080
+  #   crm-member.example.com → http://front-member:8080
+  cloudflared:
+    image: cloudflare/cloudflared:2026.8.1@sha256:d9ff527dc19799e24d3689058161fb01e752a24be1823577bae54c9c2489275f
+    command: tunnel --no-autoupdate run
+    restart: unless-stopped
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?TUNNEL_TOKEN 未設定}
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    depends_on:
+      front: { condition: service_healthy }
+      front-member: { condition: service_healthy }
+
+volumes:
+  mysqldata:
+  mysqlcerts:      # 只放 MySQL 的 CA 憑證,給應用做 TLS 連線用
+  redisdata:
+  dbap-storage:
+  api-storage:

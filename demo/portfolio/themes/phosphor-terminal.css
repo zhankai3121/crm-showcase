@@ -1,0 +1,48 @@
+/* Phosphor Terminal — 復古 CRT 綠磷光 + 掃描線,全等寬 */
+:root {
+  --font-display: 'VT323', 'IBM Plex Mono', monospace;
+  --font-ui: 'IBM Plex Mono', 'Noto Sans TC', monospace;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  --bg: #060a06;
+  --bg-elevated: #0a120a;
+  --surface: #0c160c;
+  --surface-2: #12240f;
+  --border: #1e4a1e;
+  --border-soft: #143314;
+
+  --text: #9dffb0;
+  --text-muted: #55a865;
+  --text-faint: #2f6b3c;
+
+  --accent: #33ff66;
+  --accent-2: #ffe066;
+  --accent-ink: #041004;
+
+  --success: #33ff66;
+  --warning: #ffe066;
+  --danger: #ff5c5c;
+  --info: #66d9ff;
+
+  --radius-sm: 0px;
+  --radius: 0px;
+  --radius-lg: 0px;
+  --glow: 0 0 0 1px rgba(51,255,102,.35), 0 0 20px rgba(51,255,102,.18);
+
+  --bg-decor: radial-gradient(1000px 600px at 50% 0%, rgba(51,255,102,.05), transparent 70%);
+}
+body::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 999;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px);
+}
+body { text-shadow: 0 0 6px rgba(51,255,102,.25); }
+.page-head h1 { font-size: 32px; letter-spacing: .02em; text-transform: uppercase; }
+.stat-value { font-size: 34px; }
+.brand-mark { background: transparent; border: 2px solid var(--accent); }
+.nav-item { text-transform: uppercase; font-size: 12px; letter-spacing: .08em; }
+.nav-item.active { box-shadow: inset 2px 0 0 var(--accent); }
+.chip { border: 1px solid currentColor; background: transparent !important; border-radius: 0; }
+th { background: var(--surface-2); color: var(--accent); }
+.card, .tbl-card { box-shadow: none; }
+.demo-badge { border-radius: 0; }
+.avatar { border-radius: 0; }

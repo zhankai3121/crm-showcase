@@ -1,0 +1,45 @@
+# ===== 環境 / 密鑰 =====
+.env
+.env.*
+!.env.example
+!.env.prod.example
+!.env.prod.api.example
+apps/*/.env
+apps/*/.env.*
+!apps/*/.env.example
+
+# ===== PHP / Laravel (dbap, api) =====
+apps/*/vendor/
+apps/*/storage/*.key
+apps/*/storage/framework/cache/data/*
+apps/*/storage/framework/sessions/*
+apps/*/storage/framework/views/*
+apps/*/storage/logs/*
+apps/*/bootstrap/cache/*.php
+apps/*/.phpunit.result.cache
+apps/*/public/storage
+
+# ===== Node / Vite (front) =====
+apps/*/node_modules/
+tools/*/node_modules/
+apps/*/dist/
+apps/*/.vite/
+apps/front/.env.local
+npm-debug.log*
+yarn-error.log*
+
+# ===== Docker =====
+docker/data/
+# 本機埠覆寫,每台機器自理(見 memory:local-docker-port-conflicts)
+docker-compose.override.yml
+
+# ===== OS / 編輯器 =====
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# ===== 建置產物(映像掃描報告 / SBOM / 備份)=====
+build/

@@ -1,0 +1,243 @@
+# CI 關卡(部署規範 CD-1x)。任一紅燈即擋合併。
+#
+# 關卡順序:靜態型別 → 測試 → 相依漏洞 → 機密掃描 → migration 相容性 → 映像建置/掃描/SBOM。
+#
+# 兩條紀律:
+#   1. 第三方 action 一律釘 40 字元 commit SHA。tag 可以被 repo 擁有者移動指向任何 commit
+#      (2025-03 已有真實供應鏈攻擊靠這招洩漏上萬個 repo 的 secrets)。
+#   2. permissions 頂層宣告 contents: read。沒宣告時 token 權限取決於 repo/org 設定,
+#      舊 repo 常是 write-all,第三方 action 因此可推 commit、改 workflow 檔。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PHP_VERSION: '8.4'
+  NODE_VERSION: '22.23.4'   # 釘 patch:浮動 '22' 會吃 runner 快取(2026-10-23 實測拿到 22.23.3,未含 10 月安全修補)
+
+jobs:
+  # ---------- CD-11 靜態型別 / CD-13 測試 / CD-14 相依漏洞 ----------
+  php:
+    name: php (${{ matrix.app }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [dbap, api]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: crm_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=3s --health-retries=20
+      redis:
+        image: redis:7.4-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=3s --health-retries=10
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: pdo_mysql, redis, zip, pcntl, bcmath
+          coverage: none
+          tools: composer:v2
+
+      - name: composer validate
+        run: composer validate --strict --no-check-publish
+
+      - name: composer install
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: prepare env
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: CD-11 靜態型別(Larastan L8,baseline 外的新錯誤即擋)
+        run: php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress --error-format=github
+
+      - name: 程式碼風格(Pint)
+        run: vendor/bin/pint --test
+
+      # 測試跑真實 MySQL / Redis(08-測試 C1.2:不用 mock 取代資料層)。
+      # dbap 的連線名是 mysql_migrator(執行期帳號沒有 DDL,跑不了 migration)。
+      # 上面 cp 進來的 .env.example 寫死 DB_MIGRATION_USERNAME=crm_migrator,
+      # 不會退回 DB_USERNAME → 這裡要明確蓋成 root,否則 97 個測試全部 1045 Access denied。
+      - name: CD-13 測試
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          DB_MIGRATION_USERNAME: root
+          DB_MIGRATION_PASSWORD: root
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: '6379'
+        run: php artisan test
+
+      - name: BE-23 授權宣告掃描(dbap:沒有授權宣告的端點不放行)
+        if: matrix.app == 'dbap'
+        run: php artisan route:authz-check
+
+      - name: DB 不變量(dbap:migration 實跑 + 約束仍然有效)
+        if: matrix.app == 'dbap'
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_DATABASE: crm_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          DB_MIGRATION_USERNAME: root
+          DB_MIGRATION_PASSWORD: root
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: '6379'
+        run: |
+          php artisan migrate --force --database=mysql_migrator
+          php artisan db:invariants
+
+      - name: CD-14 相依漏洞(Critical/High 擋合併)
+        run: composer audit --abandoned=ignore
+
+  # ---------- 前端:型別 / lint / build / 相依漏洞 ----------
+  frontend:
+    name: frontend (${{ matrix.app }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [front, front-member]
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/${{ matrix.app }}/package-lock.json
+
+      - run: npm ci
+
+      - name: lint
+        run: npm run lint
+
+      - name: build(含 tsc -b 型別檢查)
+        run: npm run build
+
+      - name: CD-14 相依漏洞
+        run: npm audit --audit-level=high
+
+  # ---------- FE-01 XSS sink / DB-45 SQL 拼接稽核 ----------
+  xss:
+    name: source audits (xss / sql)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: 未標註的 XSS sink 即擋(FE-01)
+        run: bin/audit-xss-sinks.sh
+
+      - name: 未標註的原生 SQL 字串拼接即擋(DB-45)
+        run: bin/audit-sql-injection.sh
+
+  # ---------- FE-40 無障礙自動檢測(axe-core)----------
+  a11y:
+    name: a11y (axe-core)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # 官方 playwright 映像已內建瀏覽器與系統相依,tag 必須與 tools/a11y 鎖的 playwright 版本一致。
+    container: mcr.microsoft.com/playwright:v1.56.0-noble
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: build 兩個前端
+        run: |
+          for app in front front-member; do
+            (cd "apps/$app" && npm ci && npm run build)
+          done
+
+      - name: axe-core(critical / serious 即擋)
+        working-directory: tools/a11y
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          npm ci --ignore-scripts
+          node scan.mjs ../../apps/front/dist ../../apps/front-member/dist
+
+  # ---------- CD-15 機密掃描(含 git 歷史)----------
+  secrets:
+    name: secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0   # 掃整個歷史:被 commit 後又刪掉的機密仍在歷史裡,而且仍然有效
+
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo \
+            zricethezav/gitleaks:v8.28.0 detect --source=/repo --redact --verbose
+
+  # ---------- CD-42 migration 向後相容 ----------
+  migrations:
+    name: migration safety
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - name: 破壞性 migration 硬阻擋
+        env:
+          BASE_REF: origin/${{ github.event.pull_request.base.ref || 'main' }}
+        run: bin/check-migrations.sh
+
+  # ---------- CD-16 容器掃描 / CD-17 SBOM ----------
+  images:
+    name: build + scan images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: [php, frontend, xss, a11y, secrets, migrations]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: 建置 + trivy + SBOM
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: bin/build-images.sh
+
+      - name: 保存 SBOM(CD-17:缺 SBOM 擋部署,所以要留存)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom-${{ github.sha }}
+          path: build/sbom/
+          retention-days: 90

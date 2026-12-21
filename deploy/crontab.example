@@ -1,0 +1,35 @@
+# /etc/cron.d/crm —— 正式主機的例行排程範本(RUNBOOK §4)。
+#
+# 安裝:
+#   sudo cp deploy/crontab.example /etc/cron.d/crm && sudo chmod 644 /etc/cron.d/crm
+#   sudo mkdir -p /var/log/crm /srv/crm-backups/hourly /srv/crm-backups/daily && sudo chown crm: /var/log/crm /srv/crm-backups -R
+# 驗證:
+#   ls -lt /srv/crm-backups/hourly | head -3      # 最新一份應在 1 小時內
+#   tail -20 /var/log/crm/backup.log
+#
+# 心跳:每個工作成功時打 HC_*、失敗時打 HC_*/fail(healthchecks.io 的慣例;其他服務照它們的格式改)。
+# 監控端設「預期週期 + 寬限」,超時沒收到就告警 —— 「備份靜默停掉」只有這樣才會被發現。
+#
+# 機密不寫在這裡:密碼從 /etc/crm/*.pass 讀(chmod 600,擁有者 crm)。
+# 備份加密金鑰(backup.pass)的另一份副本**不要**放在這台機器上(DB-35)。
+
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+MAILTO=""
+
+CRM_DIR=/srv/crm
+COMPOSE_FILE=docker-compose.prod.yml
+
+# ↓ 換成自己的心跳網址
+HC_BACKUP_HOURLY=https://hc-ping.com/REPLACE-ME-hourly
+HC_BACKUP_DAILY=https://hc-ping.com/REPLACE-ME-daily
+HC_RESTORE_DRILL=https://hc-ping.com/REPLACE-ME-drill
+
+# 每小時備份(RPO 1 小時),保留 48 份
+7 * * * *   crm  cd "$CRM_DIR" && BACKUP_DIR=/srv/crm-backups/hourly KEEP=48 BACKUP_PASSPHRASE="$(cat /etc/crm/backup.pass)" MYSQL_BACKUP_PASSWORD="$(cat /etc/crm/backup-db.pass)" bash bin/backup-db.sh >> /var/log/crm/backup.log 2>&1 && curl -fsS -m 10 --retry 3 "$HC_BACKUP_HOURLY" > /dev/null || curl -fsS -m 10 --retry 3 "$HC_BACKUP_HOURLY/fail" > /dev/null
+
+# 每日 03:00 備份,保留 30 份;成功後推一份到異地(rclone remote 名稱自訂,例:offsite:crm-backups)
+0 3 * * *   crm  cd "$CRM_DIR" && BACKUP_DIR=/srv/crm-backups/daily KEEP=30 BACKUP_PASSPHRASE="$(cat /etc/crm/backup.pass)" MYSQL_BACKUP_PASSWORD="$(cat /etc/crm/backup-db.pass)" bash bin/backup-db.sh >> /var/log/crm/backup.log 2>&1 && rclone copy --max-age 26h /srv/crm-backups/daily offsite:crm-backups >> /var/log/crm/backup.log 2>&1 && curl -fsS -m 10 --retry 3 "$HC_BACKUP_DAILY" > /dev/null || curl -fsS -m 10 --retry 3 "$HC_BACKUP_DAILY/fail" > /dev/null
+
+# 每週日 04:30 還原演練(最新一份每日備份)。「沒還原過的備份不算備份」—— 也順便驗證加密金鑰還解得開。
+30 4 * * 0  crm  cd "$CRM_DIR" && BACKUP_PASSPHRASE="$(cat /etc/crm/backup.pass)" bash bin/restore-drill.sh "$(ls -t /srv/crm-backups/daily/*.enc | head -1)" >> /var/log/crm/restore-drill.log 2>&1 && curl -fsS -m 10 --retry 3 "$HC_RESTORE_DRILL" > /dev/null || curl -fsS -m 10 --retry 3 "$HC_RESTORE_DRILL/fail" > /dev/null

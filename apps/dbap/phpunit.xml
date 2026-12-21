@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <!-- force="true":容器的環境變數(env_file)已經定義了這些鍵,
+             不強制覆寫的話 phpunit 的設定會被忽略,測試就會打到開發資料庫。 -->
+        <env name="APP_ENV" value="testing" force="true"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4" force="true"/>
+        <env name="BROADCAST_CONNECTION" value="null" force="true"/>
+        <env name="CACHE_STORE" value="array" force="true"/>
+        <!--
+            測試跑真實 MySQL,不用 sqlite:本專案的防線有一半在資料庫裡
+            (CHECK 約束、append-only trigger、DECIMAL、嚴格 sql_mode),
+            換成 sqlite 等於把要驗的東西換掉(08-測試 C1.2:不用 mock 取代資料層)。
+            連線用 mysql_migrator:執行期帳號沒有 DDL,跑不了 migration。
+        -->
+        <env name="DB_CONNECTION" value="mysql_migrator" force="true"/>
+        <env name="DB_DATABASE" value="crm_test" force="true"/>
+        <env name="DB_URL" value="" force="true"/>
+        <env name="MAIL_MAILER" value="array" force="true"/>
+        <env name="QUEUE_CONNECTION" value="sync" force="true"/>
+        <!-- session 撤銷(SEC-11)只在 database driver 下有意義,測試要驗得到它 -->
+        <env name="SESSION_DRIVER" value="database" force="true"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="NIGHTWATCH_ENABLED" value="false"/>
+    </php>
+</phpunit>

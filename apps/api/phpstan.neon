@@ -1,0 +1,12 @@
+# 靜態型別關卡(CD-11):Larastan L8,既有錯誤收進 baseline,CI 只擋「新增」的錯誤。
+# baseline 是待還的技術債,不是豁免——修掉一項就從 baseline 移除一項。
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 8
+    paths:
+        - app
+        - database
+        - routes

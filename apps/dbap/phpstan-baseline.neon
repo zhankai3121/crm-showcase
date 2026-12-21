@@ -1,0 +1,103 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Parameter \#1 \$array \(array\{0\: non\-falsy\-string, 1\: non\-falsy\-string, 2\?\: non\-falsy\-string\}\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Http/Controllers/Admin/InvoiceController.php
+
+		-
+			message: '#^Parameter \#1 \$member of static method App\\Services\\ActivityLogger\:\:record\(\) expects App\\Models\\Member, App\\Models\\Member\|null given\.$#'
+			identifier: argument.type
+			count: 4
+			path: app/Http/Controllers/Admin/SubscriptionController.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Http/Controllers/Internal/UsageController.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Http/Controllers/Internal/UsageController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UsageRecord\:\:\$failed\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AnomalyDetector.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UsageRecord\:\:\$ips\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AnomalyDetector.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UsageRecord\:\:\$total\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AnomalyDetector.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/AuditLogger.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/AuditLogger.php
+
+		-
+			message: '#^Method App\\Services\\PermissionCatalog\:\:forFront\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/PermissionCatalog.php
+
+		-
+			message: '#^Method App\\Services\\PermissionCatalog\:\:template\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/PermissionCatalog.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Services/PermissionCatalog.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Services/PermissionCatalog.php
+
+		-
+			message: '#^Method App\\Support\\AuditDiff\:\:pull\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Support/AuditDiff.php
+
+		-
+			message: '#^Method App\\Support\\AuditDiff\:\:store\(\) return type with generic class SplObjectStorage does not specify its types\: TObject, TData$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Support/AuditDiff.php
+
+		-
+			message: '#^Property App\\Support\\AuditDiff\:\:\$store with generic class SplObjectStorage does not specify its types\: TObject, TData$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Support/AuditDiff.php
+
+		-
+			message: '#^Method Tests\\Unit\\BillingOverageTest\:\:close\(\) should return App\\Models\\Invoice but returns App\\Models\\Invoice\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/Unit/BillingOverageTest.php

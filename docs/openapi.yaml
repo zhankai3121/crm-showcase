@@ -1,0 +1,183 @@
+openapi: 3.1.0
+info:
+  title: CRM Platform Public API
+  version: "1.0.0"
+  description: |
+    訂閱戶對外 API(v1)。人看的說明見 docs/API.md;平台內部契約見 docs/CONTRACTS.md §4。
+    錯誤一律為 `{error, message, request_id}`,`error` 是穩定代碼。
+servers:
+  - url: https://api.example.com
+    description: 換成實際的 API 網域
+security:
+  - bearerAuth: []
+  - apiKeyHeader: []
+
+paths:
+  /v1/{feature}:
+    post:
+      summary: 呼叫功能
+      description: |
+        `{feature}` 是功能代碼。同步功能回 200 + 結果;非同步功能回 202 + job_id。
+        輸入依功能的 input_schema 驗證;請求內容上限 1 MB。**非冪等**:逾時後重試可能重複計量。
+      operationId: invokeFeature
+      parameters:
+        - name: feature
+          in: path
+          required: true
+          schema: { type: string, example: echo }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: 依功能而定(見會員後台的功能說明)。
+              example: { text: hello }
+      responses:
+        "200":
+          description: 同步功能成功
+          content:
+            application/json:
+              schema: { type: object, example: { result: hello } }
+        "202":
+          description: 非同步功能已受理
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [job_id]
+                properties:
+                  job_id: { type: string, format: uuid }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/QuotaExceeded" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "422": { $ref: "#/components/responses/InvalidInput" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/ServerError" }
+        "503": { $ref: "#/components/responses/UpstreamUnavailable" }
+
+  /v1/jobs/{job_id}:
+    get:
+      summary: 查非同步工作結果
+      description: 只能查自己這把金鑰發起的工作;結果保留 24 小時。可安全重試。
+      operationId: getJob
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: 工作狀態
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [pending, done, failed] }
+                  result: { type: object, description: "status = done 時出現" }
+                  error: { type: string, enum: [feature_failed], description: "status = failed 時出現;固定代碼,不含內部細節" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/UpstreamUnavailable" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: "Authorization: Bearer <API_KEY>"
+    apiKeyHeader:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+
+  headers:
+    RequestId:
+      description: 本次請求的追蹤碼(與 body 的 request_id 相同)
+      schema: { type: string }
+    RetryAfter:
+      description: 建議幾秒後重試
+      schema: { type: integer }
+
+  schemas:
+    Error:
+      type: object
+      required: [error, message, request_id]
+      properties:
+        error:
+          type: string
+          description: 穩定代碼(程式判斷用)
+          enum:
+            - missing_api_key
+            - invalid_api_key
+            - api_key_expired
+            - subscription_inactive
+            - feature_unknown
+            - feature_not_in_plan
+            - ip_not_allowed
+            - rate_limited
+            - quota_exceeded
+            - job_not_found
+            - payload_too_large
+            - invalid_input
+            - upstream_unavailable
+            - server_error
+        message: { type: string, description: 給人看的說明(文字可能調整) }
+        request_id: { type: string }
+        details:
+          type: array
+          description: 只有 invalid_input 會帶
+          items:
+            type: object
+            required: [path, message]
+            properties:
+              path: { type: string, example: /text }
+              message: { type: string }
+
+  responses:
+    Unauthorized:
+      description: missing_api_key / invalid_api_key / api_key_expired
+      headers: { X-Request-Id: { $ref: "#/components/headers/RequestId" } }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    QuotaExceeded:
+      description: quota_exceeded — 本期配額(含超量上限)用盡
+      headers: { X-Request-Id: { $ref: "#/components/headers/RequestId" } }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Forbidden:
+      description: subscription_inactive / feature_not_in_plan / ip_not_allowed
+      headers: { X-Request-Id: { $ref: "#/components/headers/RequestId" } }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotFound:
+      description: feature_unknown / job_not_found
+      headers: { X-Request-Id: { $ref: "#/components/headers/RequestId" } }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    PayloadTooLarge:
+      description: payload_too_large — 請求內容超過 1 MB
+      headers: { X-Request-Id: { $ref: "#/components/headers/RequestId" } }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    InvalidInput:
+      description: invalid_input — 輸入不符合功能的 input_schema,或不是合法 JSON
+      headers: { X-Request-Id: { $ref: "#/components/headers/RequestId" } }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    RateLimited:
+      description: rate_limited — 超過每 IP / 每金鑰 / 方案每功能的限流
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/RequestId" }
+        Retry-After: { $ref: "#/components/headers/RetryAfter" }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    ServerError:
+      description: server_error — 平台錯誤(不含技術細節,憑 request_id 查)
+      headers: { X-Request-Id: { $ref: "#/components/headers/RequestId" } }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    UpstreamUnavailable:
+      description: upstream_unavailable — 暫時無法確認訂閱資格,請依 Retry-After 重試
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/RequestId" }
+        Retry-After: { $ref: "#/components/headers/RetryAfter" }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }

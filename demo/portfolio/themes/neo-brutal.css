@@ -1,0 +1,49 @@
+/* Neo Brutal — 新粗獷主義:粗黑框 + 硬陰影 + 高飽和色塊 */
+:root {
+  --font-display: 'Archivo Black', 'Noto Sans TC', sans-serif;
+  --font-ui: 'Space Grotesk', 'Noto Sans TC', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --bg: #f2ede2;
+  --bg-elevated: #ffd43b;
+  --surface: #ffffff;
+  --surface-2: #ffe98a;
+  --border: #17140e;
+  --border-soft: #d8d0bd;
+
+  --text: #17140e;
+  --text-muted: #57503f;
+  --text-faint: #8f8672;
+
+  --accent: #2450ff;
+  --accent-2: #ff4d2e;
+  --accent-ink: #ffffff;
+
+  --success: #0f8a3c;
+  --warning: #b5651d;
+  --danger: #d61f3c;
+  --info: #0e63b8;
+
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-lg: 4px;
+  --glow: 3px 3px 0 #17140e;
+
+  --bg-decor: none;
+}
+.card, .tbl-card { border: 2px solid var(--border); box-shadow: 5px 5px 0 var(--border); }
+aside { background: var(--bg); border-right: 2px solid var(--border); }
+header.topbar { background: var(--surface); border-bottom: 2px solid var(--border); }
+.brand-mark { background: var(--accent-2); border: 2px solid var(--border); }
+.brand-name span { color: var(--text-muted); }
+.nav-item { font-weight: 600; }
+.nav-item.active { background: var(--bg-elevated); color: var(--text); box-shadow: 2px 2px 0 var(--border); border: 2px solid var(--border); }
+.nav-item:hover { background: var(--surface-2); color: var(--text); }
+.page-head h1 { text-transform: uppercase; letter-spacing: .01em; }
+th { background: var(--border); color: #f2ede2; border-bottom: 2px solid var(--border); }
+.chip { border: 1.5px solid currentColor; border-radius: 2px; font-weight: 600; }
+.usage-tile { border: 2px solid var(--border); background: var(--surface); box-shadow: 3px 3px 0 var(--border); }
+.usage-tile .f { color: var(--accent); }
+.avatar { border-radius: 2px; border: 2px solid var(--border); background: var(--bg-elevated); color: var(--text); }
+.demo-badge { border-radius: 2px; border-width: 2px; color: var(--accent-2); border-color: var(--accent-2); }
+.stat-hint, .side-foot, .env { color: var(--text-faint); }

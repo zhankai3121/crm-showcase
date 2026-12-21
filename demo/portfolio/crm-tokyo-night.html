@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CRM 平台 — Tokyo Night 開發者主控台</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+
+:root {
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-ui: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --bg: #1a1b26;
+  --bg-elevated: #1f2335;
+  --surface: #24283b;
+  --surface-2: #2f344d;
+  --border: #3b4261;
+  --border-soft: #2a2e42;
+
+  --text: #c0caf5;
+  --text-muted: #7a82a8;
+  --text-faint: #565f89;
+
+  --accent: #2ac3de;
+  --accent-2: #bb9af7;
+  --accent-ink: #11131c;
+
+  --success: #9ece6a;
+  --warning: #e0af68;
+  --danger: #f7768e;
+  --info: #7dcfff;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --glow: 0 0 0 1px rgba(42,195,222,.25), 0 0 24px rgba(42,195,222,.12);
+
+  --bg-decor:
+    radial-gradient(1200px 600px at 80% -10%, rgba(122,162,247,.10), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(187,154,247,.08), transparent 60%);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  background-image: var(--bg-decor);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  min-height: 100vh;
+}
+
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── 側欄 ── */
+aside {
+  width: 240px; flex-shrink: 0;
+  display: flex; flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-elevated) 60%, transparent);
+  backdrop-filter: blur(8px);
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 20px; }
+.brand-mark { width: 28px; height: 28px; border-radius: var(--radius-sm); background: var(--accent); box-shadow: var(--glow); }
+.brand-name { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+.brand-name span { font-weight: 400; color: var(--text-muted); margin-left: 4px; }
+nav { flex: 1; overflow-y: auto; padding: 8px 12px; }
+.nav-item {
+  display: block; width: 100%; text-align: left;
+  padding: 8px 12px; margin-bottom: 4px;
+  border: 0; border-radius: var(--radius-sm); cursor: pointer;
+  background: transparent; color: var(--text-muted);
+  font: 500 14px var(--font-ui);
+  transition: background .15s, color .15s;
+  animation: nav-in .4s cubic-bezier(0.16,1,0.3,1) both;
+}
+.nav-item:hover { background: var(--surface-2); color: var(--text); }
+.nav-item.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+.side-foot { border-top: 1px solid var(--border); padding: 12px 20px; font: 400 11px var(--font-mono); color: var(--text-faint); }
+
+/* ── 主區 ── */
+.main-col { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+header.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 24px; border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-elevated) 40%, transparent);
+  backdrop-filter: blur(8px);
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.back { font: 500 12px var(--font-ui); color: var(--text-muted); text-decoration: none; }
+.back:hover { color: var(--accent); }
+.env { font: 400 11px var(--font-mono); color: var(--text-faint); }
+.demo-badge {
+  font: 600 10px var(--font-mono); letter-spacing: .1em;
+  color: var(--warning); border: 1px solid var(--warning);
+  border-radius: 99px; padding: 3px 10px; margin-left: 10px;
+}
+.who { display: flex; align-items: center; gap: 12px; }
+.who .meta { text-align: right; line-height: 1.3; }
+.who .meta .n { font-size: 13px; }
+.who .meta .r { font: 400 11px var(--font-mono); color: var(--text-faint); }
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent);
+  display: grid; place-items: center; font: 600 12px var(--font-display);
+}
+main { flex: 1; overflow-y: auto; padding: 24px; }
+
+/* ── 頁面 ── */
+.page { display: none; }
+.page.active { display: block; }
+.page.active .card { animation: card-in .4s cubic-bezier(0.16,1,0.3,1) both; }
+.page.active .card:nth-child(1) { animation-delay: 0ms; }
+.page.active .card:nth-child(2) { animation-delay: 60ms; }
+.page.active .card:nth-child(3) { animation-delay: 120ms; }
+.page.active .card:nth-child(4) { animation-delay: 180ms; }
+@keyframes card-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes nav-in { from { opacity: 0; transform: translateX(-12px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.page-head { margin-bottom: 20px; }
+.page-head h1 { font-family: var(--font-display); font-size: 24px; font-weight: 600; }
+.page-head p { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+
+.grid { display: grid; gap: 16px; }
+.cols-4 { grid-template-columns: repeat(4, 1fr); }
+.cols-3 { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) { .cols-4, .cols-3 { grid-template-columns: repeat(2, 1fr); } .app { flex-direction: column; } aside { width: 100%; flex-direction: row; overflow-x: auto; } nav { display: flex; padding: 4px; } .side-foot, .brand-name span { display: none; } }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+}
+.stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); }
+.stat-value { font-family: var(--font-display); font-size: 30px; font-weight: 600; margin-top: 8px; }
+.stat-hint { font: 400 11px var(--font-mono); color: var(--text-faint); margin-top: 4px; }
+
+.card h2 { font-family: var(--font-display); font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+.usage-tile { background: var(--bg-elevated); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); padding: 14px; }
+.usage-tile .f { font: 500 13px var(--font-mono); color: var(--accent); }
+.usage-tile .v { font-family: var(--font-display); font-size: 22px; margin-top: 4px; }
+.usage-tile .u { font: 400 11px var(--font-mono); color: var(--text-faint); }
+
+/* ── 表格 ── */
+.tbl-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  text-align: left; padding: 10px 16px;
+  font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--text-muted); background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+td { padding: 10px 16px; border-bottom: 1px solid var(--border-soft); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--surface-2); }
+.mono { font-family: var(--font-mono); font-size: 12px; }
+.mono-accent { font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+.faint { color: var(--text-faint); }
+.muted { color: var(--text-muted); }
+.num { font-family: var(--font-mono); }
+.money { font-family: var(--font-mono); font-weight: 600; }
+
+/* ── 表單(展示用,不可送出)── */
+.field { margin-bottom: 14px; max-width: 380px; }
+.field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+.input {
+  width: 100%; padding: 8px 12px;
+  background: var(--bg-elevated); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font: 400 13px var(--font-ui);
+}
+.input.mono { font-family: var(--font-mono); font-size: 12px; }
+.btn-sm {
+  display: inline-block; cursor: pointer; border: 0;
+  padding: 8px 18px; border-radius: var(--radius-sm);
+  background: var(--accent); color: var(--accent-ink);
+  font: 600 12px var(--font-ui);
+}
+.btn-sm.ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+.form-note { font: 400 11px var(--font-mono); color: var(--text-faint); margin-top: 10px; }
+.kv { display: grid; grid-template-columns: 120px 1fr; row-gap: 10px; font-size: 13px; max-width: 480px; }
+.kv dt { color: var(--text-muted); }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; max-width: 480px; padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
+.toggle-row:last-child { border-bottom: 0; }
+.toggle-row .t { font-size: 13px; }
+.toggle-row .d { font: 400 11px var(--font-mono); color: var(--text-faint); margin-top: 2px; }
+.switch { width: 36px; height: 20px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); position: relative; flex-shrink: 0; }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-faint); }
+.switch.on { background: color-mix(in srgb, var(--accent) 30%, transparent); border-color: var(--accent); }
+.switch.on::after { left: auto; right: 2px; background: var(--accent); }
+
+/* ── 狀態章 ── */
+.chip {
+  display: inline-block; padding: 2px 10px; border-radius: 99px;
+  font: 500 11px var(--font-mono);
+}
+.chip.ok      { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
+.chip.warn    { background: color-mix(in srgb, var(--warning) 15%, transparent); color: var(--warning); }
+.chip.bad     { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+.chip.info    { background: color-mix(in srgb, var(--info) 15%, transparent); color: var(--info); }
+.chip.neutral { background: color-mix(in srgb, var(--text-muted) 15%, transparent); color: var(--text-muted); }
+
+/* ── 主題覆寫 ── */
+/* Tokyo Night — 原版開發者主控台,無覆寫 */
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div class="brand-name">CRM<span>平台</span></div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="side-foot">v0 · demo · tokyo-night</div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="back" href="index.html">← 作品集</a>
+        <div class="env">http://localhost:18000<span class="demo-badge">DEMO — 展示資料</span></div>
+      </div>
+      <div class="who">
+        <div class="meta">
+          <div class="n">王大明</div>
+          <div class="r">owner</div>
+        </div>
+        <div class="avatar">王</div>
+      </div>
+    </header>
+    <main>
+
+      <!-- 儀表板 -->
+      <section class="page" id="p-dashboard">
+        <div class="page-head"><h1>儀表板</h1><p>平台總覽</p></div>
+        <div class="grid cols-4">
+          <div class="card"><div class="stat-label">活躍訂閱</div><div class="stat-value">24</div></div>
+          <div class="card"><div class="stat-label">本月營收</div><div class="stat-value">NT$186,400</div><div class="stat-hint">已開立 + 已付</div></div>
+          <div class="card"><div class="stat-label">待處理</div><div class="stat-value">3</div><div class="stat-hint">逾期 2 · 草稿帳單 1</div></div>
+          <div class="card"><div class="stat-label">近期異常</div><div class="stat-value">2</div><div class="stat-hint">未處理</div></div>
+        </div>
+        <div class="card" style="margin-top:24px">
+          <h2>本月用量</h2>
+          <div class="grid cols-3">
+            <div class="usage-tile"><div class="f">translate</div><div class="v">1,284,500</div><div class="u">字數</div></div>
+            <div class="usage-tile"><div class="f">tts</div><div class="v">862</div><div class="u">分鐘</div></div>
+            <div class="usage-tile"><div class="f">echo</div><div class="v">42,310</div><div class="u">次數</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 客戶 -->
+      <section class="page" id="p-members">
+        <div class="page-head"><h1>客戶</h1><p>會員 / 訂閱戶</p></div>
+        <div class="tbl-card"><div class="tbl-wrap"><table>
+          <thead><tr><th>#</th><th>名稱</th><th>Email</th><th>狀態</th><th>訂閱</th><th>建立</th></tr></thead>
+          <tbody>
+            <tr><td class="mono faint">1</td><td>智慧物流股份有限公司</td><td class="mono">ops@smartlogistics.tw</td><td><span class="chip ok">active</span></td><td class="num">2</td><td class="muted">2026-01-12</td></tr>
+            <tr><td class="mono faint">2</td><td>云端數據有限公司</td><td class="mono">dev@clouddata.com.tw</td><td><span class="chip ok">active</span></td><td class="num">1</td><td class="muted">2026-02-03</td></tr>
+            <tr><td class="mono faint">3</td><td>星河媒體</td><td class="mono">tech@galaxymedia.tw</td><td><span class="chip ok">active</span></td><td class="num">1</td><td class="muted">2026-02-18</td></tr>
+            <tr><td class="mono faint">4</td><td>佳禾電商</td><td class="mono">it@jiahe-shop.tw</td><td><span class="chip warn">past_due</span></td><td class="num">1</td><td class="muted">2026-03-05</td></tr>
+            <tr><td class="mono faint">5</td><td>明志科研實驗室</td><td class="mono">lab@mingchi-lab.edu.tw</td><td><span class="chip ok">active</span></td><td class="num">1</td><td class="muted">2026-03-22</td></tr>
+            <tr><td class="mono faint">6</td><td>貝殼餐飲集團</td><td class="mono">admin@shellgroup.tw</td><td><span class="chip bad">suspended</span></td><td class="num">1</td><td class="muted">2026-04-10</td></tr>
+            <tr><td class="mono faint">7</td><td>森聯出版</td><td class="mono">editor@forestpub.tw</td><td><span class="chip ok">active</span></td><td class="num">1</td><td class="muted">2026-05-07</td></tr>
+            <tr><td class="mono faint">8</td><td>沛思設計工作室</td><td class="mono">hello@pace-design.tw</td><td><span class="chip info">trialing</span></td><td class="num">1</td><td class="muted">2026-06-28</td></tr>
+          </tbody>
+        </table></div></div>
+      </section>
+
+      <!-- 子管理員 -->
+      <section class="page" id="p-subadmins">
+        <div class="page-head"><h1>子管理員</h1><p>建立子管理員並逐項指派操作權限,所有操作均留稽核</p></div>
+        <div class="tbl-card"><div class="tbl-wrap"><table>
+          <thead><tr><th>#</th><th>名稱</th><th>Email</th><th>角色</th><th>權限數</th><th>狀態</th></tr></thead>
+          <tbody>
+            <tr><td class="mono faint">1</td><td>王大明</td><td class="mono">owner@crm.tw</td><td class="mono-accent">owner</td><td class="num">全部</td><td><span class="chip ok">active</span></td></tr>
+            <tr><td class="mono faint">2</td><td>林小華</td><td class="mono">billing@crm.tw</td><td class="mono-accent">sub-admin</td><td class="num">6</td><td><span class="chip ok">active</span></td></tr>
+            <tr><td class="mono faint">3</td><td>陳志偉</td><td class="mono">support@crm.tw</td><td class="mono-accent">sub-admin</td><td class="num">4</td><td><span class="chip ok">active</span></td></tr>
+          </tbody>
+        </table></div></div>
+      </section>
+
+      <!-- 方案 -->
+      <section class="page" id="p-plans">
+        <div class="page-head"><h1>方案</h1><p>訂閱層級與配額</p></div>
+        <div class="tbl-card"><div class="tbl-wrap"><table>
+          <thead><tr><th>#</th><th>Code</th><th>名稱</th><th>月費</th><th>功能數</th><th>訂閱</th><th>狀態</th></tr></thead>
+          <tbody>
+            <tr><td class="mono faint">1</td><td class="mono-accent">STARTER</td><td>入門方案</td><td class="money">NT$1,200</td><td class="num">2</td><td class="num">9</td><td><span class="chip ok">active</span></td></tr>
+            <tr><td class="mono faint">2</td><td class="mono-accent">PRO</td><td>專業方案</td><td class="money">NT$4,800</td><td class="num">3</td><td class="num">11</td><td><span class="chip ok">active</span></td></tr>
+            <tr><td class="mono faint">3</td><td class="mono-accent">BIZ</td><td>企業方案</td><td class="money">NT$12,000</td><td class="num">3</td><td class="num">4</td><td><span class="chip ok">active</span></td></tr>
+            <tr><td class="mono faint">4</td><td class="mono-accent">LEGACY-2025</td><td>舊制方案</td><td class="money">NT$2,400</td><td class="num">2</td><td class="num">1</td><td><span class="chip neutral">archived</span></td></tr>
+          </tbody>
+        </table></div></div>
+        <div class="card" style="margin-top:24px">
+          <h2>PRO 方案配額(示意)</h2>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>功能</th><th>內含額度</th><th>超量單價</th><th>超量上限</th><th>Rate Limit</th></tr></thead>
+            <tbody>
+              <tr><td class="mono-accent">translate</td><td class="num">500,000 字</td><td class="money">NT$0.008 / 字</td><td class="num">300,000 字</td><td class="mono">60 / min</td></tr>
+              <tr><td class="mono-accent">tts</td><td class="num">300 分鐘</td><td class="money">NT$2.50 / 分</td><td class="num">120 分鐘</td><td class="mono">30 / min</td></tr>
+              <tr><td class="mono-accent">echo</td><td class="num">10,000 次</td><td class="money">NT$0.10 / 次</td><td class="num">5,000 次</td><td class="mono">120 / min</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- 訂閱 -->
+      <section class="page" id="p-subscriptions">
+        <div class="page-head"><h1>訂閱</h1><p>客戶 × 方案,本期週期與狀態</p></div>
+        <div class="tbl-card"><div class="tbl-wrap"><table>
+          <thead><tr><th>#</th><th>客戶</th><th>方案</th><th>狀態</th><th>本期</th></tr></thead>
+          <tbody>
+            <tr><td class="mono faint">31</td><td>智慧物流股份有限公司</td><td class="mono-accent">BIZ</td><td><span class="chip ok">active</span></td><td class="mono muted">2026-07-01 → 2026-07-31</td></tr>
+            <tr><td class="mono faint">32</td><td>智慧物流股份有限公司</td><td class="mono-accent">STARTER</td><td><span class="chip ok">active</span></td><td class="mono muted">2026-07-01 → 2026-07-31</td></tr>
+            <tr><td class="mono faint">33</td><td>云端數據有限公司</td><td class="mono-accent">PRO</td><td><span class="chip ok">active</span></td><td class="mono muted">2026-07-05 → 2026-08-04</td></tr>
+            <tr><td class="mono faint">34</td><td>星河媒體</td><td class="mono-accent">PRO</td><td><span class="chip ok">active</span></td><td class="mono muted">2026-06-20 → 2026-07-19</td></tr>
+            <tr><td class="mono faint">35</td><td>佳禾電商</td><td class="mono-accent">STARTER</td><td><span class="chip warn">past_due</span></td><td class="mono muted">2026-06-05 → 2026-07-04</td></tr>
+            <tr><td class="mono faint">36</td><td>貝殼餐飲集團</td><td class="mono-accent">PRO</td><td><span class="chip bad">suspended</span></td><td class="mono muted">2026-05-10 → 2026-06-09</td></tr>
+            <tr><td class="mono faint">37</td><td>沛思設計工作室</td><td class="mono-accent">STARTER</td><td><span class="chip info">trialing</span></td><td class="mono muted">2026-06-28 → 2026-07-27</td></tr>
+          </tbody>
+        </table></div></div>
+      </section>
+
+      <!-- API Keys -->
+      <section class="page" id="p-apikeys">
+        <div class="page-head"><h1>API Keys</h1><p>訂閱戶呼叫憑證(只存雜湊)</p></div>
+        <div class="tbl-card"><div class="tbl-wrap"><table>
+          <thead><tr><th>#</th><th>前綴</th><th>客戶</th><th>狀態</th><th>最後使用</th><th>建立</th></tr></thead>
+          <tbody>
+            <tr><td class="mono faint">11</td><td class="mono-accent">crm_live_a8Kd…</td><td>智慧物流股份有限公司</td><td><span class="chip ok">active</span></td><td class="muted">2026-07-09 08:42</td><td class="muted">2026-01-12</td></tr>
+            <tr><td class="mono faint">12</td><td class="mono-accent">crm_live_Xm2p…</td><td>云端數據有限公司</td><td><span class="chip ok">active</span></td><td class="muted">2026-07-09 07:15</td><td class="muted">2026-02-03</td></tr>
+            <tr><td class="mono faint">13</td><td class="mono-accent">crm_live_qR7v…</td><td>星河媒體</td><td><span class="chip ok">active</span></td><td class="muted">2026-07-08 22:30</td><td class="muted">2026-02-18</td></tr>
+            <tr><td class="mono faint">14</td><td class="mono-accent">crm_live_Zt4n…</td><td>佳禾電商</td><td><span class="chip ok">active</span></td><td class="muted">2026-07-02 14:11</td><td class="muted">2026-03-05</td></tr>
+            <tr><td class="mono faint">15</td><td class="mono-accent">crm_live_Ww9s…</td><td>貝殼餐飲集團</td><td><span class="chip bad">revoked</span></td><td class="muted">2026-06-09 18:03</td><td class="muted">2026-04-10</td></tr>
+            <tr><td class="mono faint">16</td><td class="mono-accent">crm_live_Hj3e…</td><td>沛思設計工作室</td><td><span class="chip ok">active</span></td><td class="muted">2026-07-08 10:56</td><td class="muted">2026-06-28</td></tr>
+          </tbody>
+        </table></div></div>
+      </section>
+
+      <!-- 功能 -->
+      <section class="page" id="p-features">
+        <div class="page-head"><h1>功能</h1><p>整合模組(manifest 由 api 同步)</p></div>
+        <div class="tbl-card"><div class="tbl-wrap"><table>
+          <thead><tr><th>#</th><th>Code</th><th>名稱</th><th>單位</th><th>模式</th><th>方案數</th><th>狀態</th></tr></thead>
+          <tbody>
+            <tr><td class="mono faint">1</td><td class="mono-accent">translate</td><td>文件翻譯</td><td class="mono">字數</td><td class="mono">sync</td><td class="num">3</td><td><span class="chip ok">active</span></td></tr>
+            <tr><td class="mono faint">2</td><td class="mono-accent">tts</td><td>語音合成</td><td class="mono">分鐘</td><td class="mono">async</td><td class="num">2</td><td><span class="chip ok">active</span></td></tr>
+            <tr><td class="mono faint">3</td><td class="mono-accent">echo</td><td>Echo 測試</td><td class="mono">次數</td><td class="mono">sync</td><td class="num">4</td><td><span class="chip ok">active</span></td></tr>
+            <tr><td class="mono faint">4</td><td class="mono-accent">ocr</td><td>影像辨識</td><td class="mono">次數</td><td class="mono">async</td><td class="num">0</td><td><span class="chip neutral">disabled</span></td></tr>
+          </tbody>
+        </table></div></div>
+      </section>
+
+      <!-- 帳單 -->
+      <section class="page" id="p-invoices">
+        <div class="page-head"><h1>帳單 / 發票</h1><p>每期 月費 + 超量 + 合計</p></div>
+        <div class="tbl-card"><div class="tbl-wrap"><table>
+          <thead><tr><th>#</th><th>客戶</th><th>期間</th><th>月費</th><th>超量</th><th>合計</th><th>狀態</th><th>發票號</th></tr></thead>
+          <tbody>
+            <tr><td class="mono faint">208</td><td>智慧物流股份有限公司</td><td class="mono muted">2026-06-01 → 2026-06-30</td><td class="mono">NT$12,000</td><td class="mono">NT$3,840</td><td class="money">NT$15,840</td><td><span class="chip ok">paid</span></td><td class="mono faint">AB-10245678</td></tr>
+            <tr><td class="mono faint">209</td><td>云端數據有限公司</td><td class="mono muted">2026-06-05 → 2026-07-04</td><td class="mono">NT$4,800</td><td class="mono">NT$1,260</td><td class="money">NT$6,060</td><td><span class="chip ok">paid</span></td><td class="mono faint">AB-10245691</td></tr>
+            <tr><td class="mono faint">210</td><td>星河媒體</td><td class="mono muted">2026-05-20 → 2026-06-19</td><td class="mono">NT$4,800</td><td class="mono">NT$0</td><td class="money">NT$4,800</td><td><span class="chip info">issued</span></td><td class="mono faint">—</td></tr>
+            <tr><td class="mono faint">211</td><td>佳禾電商</td><td class="mono muted">2026-06-05 → 2026-07-04</td><td class="mono">NT$1,200</td><td class="mono">NT$480</td><td class="money">NT$1,680</td><td><span class="chip warn">overdue</span></td><td class="mono faint">—</td></tr>
+            <tr><td class="mono faint">212</td><td>貝殼餐飲集團</td><td class="mono muted">2026-05-10 → 2026-06-09</td><td class="mono">NT$4,800</td><td class="mono">NT$2,150</td><td class="money">NT$6,950</td><td><span class="chip warn">overdue</span></td><td class="mono faint">—</td></tr>
+            <tr><td class="mono faint">213</td><td>森聯出版</td><td class="mono muted">2026-06-07 → 2026-07-06</td><td class="mono">NT$1,200</td><td class="mono">NT$96</td><td class="money">NT$1,296</td><td><span class="chip neutral">draft</span></td><td class="mono faint">—</td></tr>
+          </tbody>
+        </table></div></div>
+      </section>
+
+      <!-- 稽核 -->
+      <section class="page" id="p-audit">
+        <div class="page-head"><h1>操作稽核</h1><p>管理員動作紀錄(牽涉金流,可追)</p></div>
+        <div class="tbl-card"><div class="tbl-wrap"><table>
+          <thead><tr><th>時間</th><th>操作者</th><th>動作</th><th>目標</th><th>詳情</th></tr></thead>
+          <tbody>
+            <tr><td class="mono muted">2026-07-09 09:12</td><td>王大明</td><td class="mono-accent">apikey.issue</td><td>沛思設計工作室</td><td class="muted">發行金鑰 crm_live_Hj3e…</td></tr>
+            <tr><td class="mono muted">2026-07-08 16:40</td><td>林小華</td><td class="mono-accent">plan.quota.update</td><td class="mono">PRO / translate</td><td class="muted">超量上限 200,000 → 300,000 字</td></tr>
+            <tr><td class="mono muted">2026-07-08 11:05</td><td>王大明</td><td class="mono-accent">subscription.suspend</td><td>貝殼餐飲集團</td><td class="muted">手動停權(逾期未付)</td></tr>
+            <tr><td class="mono muted">2026-07-07 14:22</td><td class="faint">系統</td><td class="mono-accent">billing.close-period</td><td class="mono">訂閱 #35</td><td class="muted">關帳出立帳單 #211</td></tr>
+            <tr><td class="mono muted">2026-07-06 10:18</td><td>陳志偉</td><td class="mono-accent">member.update</td><td>佳禾電商</td><td class="muted">更新聯絡 Email</td></tr>
+            <tr><td class="mono muted">2026-07-05 09:00</td><td class="faint">系統</td><td class="mono-accent">features.sync</td><td class="mono">api → dbap</td><td class="muted">同步 4 個模組 manifest</td></tr>
+          </tbody>
+        </table></div></div>
+      </section>
+
+      <!-- 發信 -->
+      <section class="page" id="p-notifications">
+        <div class="page-head"><h1>發信紀錄</h1><p>寄給會員的通知(帳單 / 催繳 / 密碼 / 金鑰)</p></div>
+        <div class="tbl-card"><div class="tbl-wrap"><table>
+          <thead><tr><th>時間</th><th>收件人</th><th>事件</th><th>主旨</th><th>狀態</th></tr></thead>
+          <tbody>
+            <tr><td class="mono muted">2026-07-09 09:12</td><td class="mono">hello@pace-design.tw</td><td class="mono-accent">apikey.issued</td><td class="muted">您的 API 金鑰已發行</td><td><span class="chip ok">sent</span></td></tr>
+            <tr><td class="mono muted">2026-07-08 01:00</td><td class="mono">it@jiahe-shop.tw</td><td class="mono-accent">dunning.past_due</td><td class="muted">帳單逾期提醒(#211)</td><td><span class="chip ok">sent</span></td></tr>
+            <tr><td class="mono muted">2026-07-07 14:22</td><td class="mono">it@jiahe-shop.tw</td><td class="mono-accent">invoice.issued</td><td class="muted">2026-06 期帳單已開立</td><td><span class="chip ok">sent</span></td></tr>
+            <tr><td class="mono muted">2026-07-05 08:33</td><td class="mono">admin@shellgroup.tw</td><td class="mono-accent">dunning.suspended</td><td class="muted">服務已暫停 — 請儘速繳費</td><td><span class="chip bad">failed</span></td></tr>
+            <tr><td class="mono muted">2026-07-03 17:05</td><td class="mono">dev@clouddata.com.tw</td><td class="mono-accent">password.reset</td><td class="muted">重設密碼連結</td><td><span class="chip ok">sent</span></td></tr>
+          </tbody>
+        </table></div></div>
+      </section>
+
+      <!-- 異常 -->
+      <section class="page" id="p-anomalies">
+        <div class="page-head"><h1>異常事件</h1><p>用量暴衝 / 多來源 IP / 高失敗率(每小時掃描)</p></div>
+        <div class="tbl-card"><div class="tbl-wrap"><table>
+          <thead><tr><th>時間</th><th>類型</th><th>嚴重度</th><th>客戶</th><th>詳情</th><th>狀態</th></tr></thead>
+          <tbody>
+            <tr><td class="mono muted">2026-07-09 08:00</td><td class="mono">spike</td><td><span class="chip warn">medium</span></td><td>星河媒體</td><td class="muted">translate 用量 1 小時內 6.2× 均值</td><td><span class="chip warn">open</span></td></tr>
+            <tr><td class="mono muted">2026-07-08 21:00</td><td class="mono">multi_ip</td><td><span class="chip bad">high</span></td><td>佳禾電商</td><td class="muted">同一金鑰 24h 內 9 個來源 IP</td><td><span class="chip warn">open</span></td></tr>
+            <tr><td class="mono muted">2026-07-06 13:00</td><td class="mono">high_error</td><td><span class="chip info">low</span></td><td>云端數據有限公司</td><td class="muted">tts 失敗率 18%(門檻 10%)</td><td><span class="chip ok">resolved</span></td></tr>
+          </tbody>
+        </table></div></div>
+      </section>
+
+      <!-- 設定 -->
+      <section class="page" id="p-settings">
+        <div class="page-head"><h1>設定</h1><p>個人帳號設定</p></div>
+        <div class="grid" style="grid-template-columns: 1fr; max-width: 640px;">
+          <div class="card">
+            <h2>基本資料</h2>
+            <dl class="kv">
+              <dt>名稱</dt><dd>王大明</dd>
+              <dt>Email</dt><dd class="mono">owner@crm.tw</dd>
+              <dt>角色</dt><dd class="mono-accent">owner</dd>
+              <dt>最後登入</dt><dd class="mono muted">2026-07-09 08:55 · 114.32.18.77</dd>
+            </dl>
+          </div>
+          <div class="card">
+            <h2>變更密碼</h2>
+            <div class="field"><label>目前密碼</label><input class="input" type="password" value="••••••••" readonly /></div>
+            <div class="field"><label>新密碼</label><input class="input" type="password" placeholder="至少 12 碼,含大小寫與數字" readonly /></div>
+            <div class="field"><label>確認新密碼</label><input class="input" type="password" readonly /></div>
+            <button class="btn-sm" type="button">更新密碼</button>
+            <div class="form-note">Sanctum token 有效 480 分鐘,逾期自動登出;首次登入強制改帳密。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 系統 -->
+      <section class="page" id="p-system">
+        <div class="page-head"><h1>系統</h1><p>平台維運設定(owner)</p></div>
+        <div class="grid" style="grid-template-columns: 1fr; max-width: 760px;">
+          <div class="card">
+            <h2>外觀設定</h2>
+            <div class="field"><label>管理系統名稱</label><input class="input" value="CRM 平台" readonly /></div>
+            <div class="field"><label>會員系統名稱</label><input class="input" value="會員中心" readonly /></div>
+            <div class="field"><label>主色(accent)</label><input class="input mono" value="#2ac3de" readonly /></div>
+            <button class="btn-sm" type="button">儲存外觀</button>
+          </div>
+          <div class="card">
+            <h2>通知與回報</h2>
+            <div class="toggle-row">
+              <div><div class="t">Email 通知總開關</div><div class="d">NOTIFY_EMAIL_ENABLED — 帳單 / 催繳 / 密碼 / 金鑰</div></div>
+              <div class="switch on"></div>
+            </div>
+            <div class="toggle-row">
+              <div><div class="t">異常偵測掃描</div><div class="d">anomaly:scan — 每小時(high_error / spike / multi_ip)</div></div>
+              <div class="switch on"></div>
+            </div>
+            <div class="field" style="margin-top:14px"><label>報錯 Webhook URL</label><input class="input mono" value="https://hooks.example.tw/crm-alerts" readonly /></div>
+            <button class="btn-sm ghost" type="button">發送測試</button>
+          </div>
+          <div class="card">
+            <h2>排程狀態</h2>
+            <div class="tbl-wrap"><table>
+              <thead><tr><th>指令</th><th>週期</th><th>上次執行</th><th>結果</th></tr></thead>
+              <tbody>
+                <tr><td class="mono-accent">billing:close-due</td><td class="mono">每日 00:30</td><td class="mono muted">2026-07-09 00:30</td><td><span class="chip ok">ok</span></td></tr>
+                <tr><td class="mono-accent">billing:dunning</td><td class="mono">每日 01:00</td><td class="mono muted">2026-07-09 01:00</td><td><span class="chip ok">ok</span></td></tr>
+                <tr><td class="mono-accent">anomaly:scan</td><td class="mono">每小時</td><td class="mono muted">2026-07-09 09:00</td><td><span class="chip ok">ok</span></td></tr>
+                <tr><td class="mono-accent">sanctum:prune-expired</td><td class="mono">每日</td><td class="mono muted">2026-07-09 03:00</td><td><span class="chip ok">ok</span></td></tr>
+                <tr><td class="mono-accent">features:sync</td><td class="mono">手動</td><td class="mono muted">2026-07-05 09:00</td><td><span class="chip ok">4 模組</span></td></tr>
+              </tbody>
+            </table></div>
+            <div style="margin-top:14px"><button class="btn-sm" type="button">立即同步功能</button></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script>
+const PAGES = [
+  ['dashboard', '儀表板'],
+  ['members', '客戶'],
+  ['subadmins', '子管理員'],
+  ['plans', '方案'],
+  ['subscriptions', '訂閱'],
+  ['apikeys', 'API Keys'],
+  ['features', '功能'],
+  ['invoices', '帳單'],
+  ['audit', '稽核'],
+  ['notifications', '發信'],
+  ['anomalies', '異常'],
+  ['settings', '設定'],
+  ['system', '系統'],
+];
+const nav = document.getElementById('nav');
+PAGES.forEach(([id, label], i) => {
+  const b = document.createElement('button');
+  b.className = 'nav-item';
+  b.textContent = label;
+  b.style.animationDelay = (i * 50) + 'ms';
+  b.onclick = () => show(id);
+  b.dataset.page = id;
+  nav.appendChild(b);
+});
+function show(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'p-' + id));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.page === id));
+}
+show('dashboard');
+</script>
+</body>
+</html>

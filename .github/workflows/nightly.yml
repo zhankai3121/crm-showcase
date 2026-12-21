@@ -1,0 +1,55 @@
+# 排程掃描(部署規範 CD-6x)。程式碼沒變不代表風險沒變——新 CVE 每天都在出現,
+# 只在 PR 上掃描的專案,合併後就再也不會被檢查。
+name: Nightly scan
+
+on:
+  schedule:
+    - cron: '30 18 * * *'   # UTC 18:30 = 台北 02:30
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deps:
+    name: CD-63 相依漏洞(每日)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: composer audit
+        run: |
+          for app in dbap api; do
+            echo "== $app"
+            (cd "apps/$app" && composer install --no-interaction --no-progress --quiet && composer audit --abandoned=ignore)
+          done
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.23.4'   # 同 ci.yml:不用浮動 '22'(runner 快取會落後)
+
+      - name: npm audit
+        run: |
+          for app in front front-member; do
+            echo "== $app"
+            (cd "apps/$app" && npm ci --silent && npm audit --audit-level=high)
+          done
+
+  images:
+    name: CD-62 映像全量掃描(每晚)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: 建置 + trivy + SBOM
+        env:
+          IMAGE_TAG: nightly-${{ github.run_id }}
+        run: bin/build-images.sh

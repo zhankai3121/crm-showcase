@@ -1,0 +1,13 @@
+{
+  "name": "crm-a11y",
+  "private": true,
+  "type": "module",
+  "description": "FE-40 無障礙自動檢測(axe-core + playwright)。playwright 版本必須與 CI 用的官方映像 tag 一致。",
+  "scripts": {
+    "scan": "node scan.mjs ../../apps/front/dist ../../apps/front-member/dist"
+  },
+  "dependencies": {
+    "axe-core": "4.10.3",
+    "playwright": "1.56.0"
+  }
+}

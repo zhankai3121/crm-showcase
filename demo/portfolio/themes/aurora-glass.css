@@ -1,0 +1,44 @@
+/* Aurora Glass — 深空極光漸層 + 玻璃擬態卡片 */
+:root {
+  --font-display: 'Sora', 'Noto Sans TC', sans-serif;
+  --font-ui: 'Outfit', 'Noto Sans TC', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --bg: #0b1023;
+  --bg-elevated: rgba(255,255,255,.04);
+  --surface: rgba(255,255,255,.06);
+  --surface-2: rgba(255,255,255,.10);
+  --border: rgba(255,255,255,.14);
+  --border-soft: rgba(255,255,255,.08);
+
+  --text: #e6ecff;
+  --text-muted: #97a3c9;
+  --text-faint: #626f96;
+
+  --accent: #22d3ee;
+  --accent-2: #e879f9;
+  --accent-ink: #06121f;
+
+  --success: #6ee7a0;
+  --warning: #fbbf6b;
+  --danger: #fb7099;
+  --info: #7db8ff;
+
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 22px;
+  --glow: 0 0 0 1px rgba(34,211,238,.3), 0 0 28px rgba(232,121,249,.18);
+
+  --bg-decor:
+    radial-gradient(1100px 700px at 85% -15%, rgba(34,211,238,.16), transparent 60%),
+    radial-gradient(900px 600px at -5% 40%, rgba(232,121,249,.13), transparent 60%),
+    radial-gradient(800px 600px at 60% 115%, rgba(99,102,241,.16), transparent 60%);
+}
+.card, .tbl-card { backdrop-filter: blur(16px); box-shadow: 0 8px 32px rgba(3,7,24,.35); }
+aside, header.topbar { background: rgba(255,255,255,.03); }
+.brand-mark { background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.nav-item.active { background: linear-gradient(90deg, rgba(34,211,238,.2), rgba(232,121,249,.12)); }
+.stat-value { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+th { background: rgba(255,255,255,.04); }
+.usage-tile { background: rgba(255,255,255,.04); }
+.avatar { background: linear-gradient(135deg, rgba(34,211,238,.35), rgba(232,121,249,.35)); color: #fff; }

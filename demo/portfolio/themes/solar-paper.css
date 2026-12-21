@@ -1,0 +1,41 @@
+/* Solar Paper — 暖紙編輯風:米白紙感 + 襯線標題 */
+:root {
+  --font-display: 'Fraunces', 'Noto Serif TC', serif;
+  --font-ui: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  --bg: #faf6ee;
+  --bg-elevated: #f3ecdd;
+  --surface: #fffdf7;
+  --surface-2: #f1e9d8;
+  --border: #ddd1b8;
+  --border-soft: #eae2cf;
+
+  --text: #3c3323;
+  --text-muted: #8a7c62;
+  --text-faint: #b5a88c;
+
+  --accent: #b3400b;
+  --accent-2: #0f766e;
+  --accent-ink: #fffdf7;
+
+  --success: #4d7c0f;
+  --warning: #a16207;
+  --danger: #b91c1c;
+  --info: #0369a1;
+
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 14px;
+  --glow: 0 1px 0 rgba(60,51,35,.08);
+
+  --bg-decor:
+    radial-gradient(900px 500px at 85% -10%, rgba(179,64,11,.06), transparent 60%),
+    radial-gradient(700px 400px at -10% 110%, rgba(15,118,110,.05), transparent 60%);
+}
+.page-head h1 { font-weight: 600; font-style: italic; }
+.brand-name { font-style: italic; }
+.card, .tbl-card { box-shadow: 0 1px 3px rgba(60,51,35,.06); }
+.stat-value { font-weight: 500; }
+th { letter-spacing: .1em; }
+.demo-badge { color: var(--accent); border-color: var(--accent); }
