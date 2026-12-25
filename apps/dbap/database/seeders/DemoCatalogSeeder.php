@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Agent;
 use App\Models\ApiKey;
 use App\Models\Feature;
 use App\Models\Invoice;
@@ -11,6 +12,7 @@ use App\Models\Subscription;
 use App\Models\UsageRecord;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Spatie\Permission\Models\Permission;
 
 /**
  * 展示用訂閱服務目錄與示範帳號 Seeder(冪等,可重複執行,不影響既有資料)。
@@ -25,6 +27,36 @@ class DemoCatalogSeeder extends Seeder
         $features = $this->seedFeatures();
         $plans = $this->seedPlans($features);
         $this->seedShowcaseMembers($plans, $features);
+        $this->seedReadOnlyViewerAgent();
+    }
+
+    /** 建立給面試官 / 訪客體驗用的純唯讀管理員(僅 *.view 權限,無法異動任何資料)。 */
+    private function seedReadOnlyViewerAgent(): void
+    {
+        $viewer = Agent::updateOrCreate(
+            ['email' => 'viewer@showcase.test'],
+            [
+                'name' => '唯讀體驗帳號 (Viewer)',
+                'password' => 'Viewer1234!',
+                'must_change_credentials' => false,
+                'status' => 'active',
+            ],
+        );
+
+        $viewPerms = [
+            'members.view',
+            'plans.view',
+            'features.view',
+            'subscriptions.view',
+            'apikeys.view',
+            'invoices.view',
+            'audit.view',
+        ];
+        foreach ($viewPerms as $perm) {
+            Permission::findOrCreate($perm, 'web');
+        }
+        $viewer->syncRoles([]);
+        $viewer->syncPermissions($viewPerms);
     }
 
     /** @return array<string, Feature> */
@@ -185,6 +217,7 @@ class DemoCatalogSeeder extends Seeder
             ['email' => 'demo@showcase.test'],
             [
                 'name' => '林展演(專業版示範)',
+                'email_verified_at' => $now,
                 'password' => 'Demo1234!',
                 'must_change_password' => false,
                 'company' => '星海雲端科技有限公司',
@@ -288,6 +321,7 @@ class DemoCatalogSeeder extends Seeder
             ['email' => 'overdue@showcase.test'],
             [
                 'name' => '陳待繳(補繳復權示範)',
+                'email_verified_at' => $now,
                 'password' => 'Demo1234!',
                 'must_change_password' => false,
                 'company' => null,

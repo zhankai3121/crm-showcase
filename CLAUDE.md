@@ -94,7 +94,7 @@ crm/
 
 ## 7. 路線圖
 
-MVP 與假金流訂閱沙盒已完成(現況見 §9)。
+MVP 已完成(現況見 §9);詳見專案文件。
 
 ## 8. 如何跑起來(bootstrap)
 
@@ -139,7 +139,8 @@ MVP 平台外殼 + 資料平面已上線。細節各有 SSoT:計費 / 訂閱 `do
 - front-member:會員自助 — 總覽、帳單、API 金鑰。
 - api:公開 `POST /v1/{feature}`,`echo` 為示範模組。各服務埠見 §8。
 - 排程:dbap-scheduler / api-scheduler 容器跑 `schedule:work`;**api-scheduler 沒起,用量不會進 dbap**(`usage:flush`)。
-- 對外只經反代 / Tunnel 公開兩個前端,**dbap / api 不上外網**。實際部署環境變數與覆寫檔均放於 gitignore 的 `.env` / `docker-compose.override.yml`。
+- 對外只經 Cloudflare Tunnel 公開兩個前端,**dbap / api 不上外網**。部署設定大半在 gitignore 的檔案
+  (`.env`、`docker-compose.override.yml`),git diff 看不到——**部署設定均位於 gitignore 檔內**。
 
 **前端**
 - 認證:session cookie + CSRF,兩個 guard(`web` = Agent、`member` = Member);憑證不進 `localStorage`;

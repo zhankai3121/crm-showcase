@@ -3,7 +3,8 @@
 > 半夜三點要照著做的東西,寫給當下的自己。每一步都寫「怎麼驗證」——
 > 沒有驗證步驟的程序在事故當下等於沒有。
 >
-> 架構與元件說明見 `DEPLOYMENT.md`。
+> 架構與元件說明見 `DEPLOYMENT.md`
+> 
 
 ---
 
@@ -185,7 +186,8 @@ docker compose exec api  php artisan test
 1. `docker compose -f docker-compose.prod.yml ps` —— 哪個容器不是 `healthy`?
 2. `curl -s localhost:<port>/health` —— 回 `{"status":"fail","check":"db"}` 就是 DB 那一段。
 3. `docker compose -f docker-compose.prod.yml logs --tail=100 <service>`
-4. 前端 502 但 dbap `/health` 正常 → 檢查反代或 Cloudflare Tunnel 設定。
+4. 前端 502 但 dbap `/health` 正常 → 轉發設定或 tunnel 問題,
+   見 
 5. 五分鐘內沒有明確原因 → 直接回滾(§2.1),原因之後再查。
 
 ### 5.2 佇列塞住 / 帳單沒開

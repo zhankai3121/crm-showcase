@@ -217,14 +217,14 @@ docker compose exec dbap php artisan migrate --seed
 docker compose exec dbap php artisan storage:link        # 品牌 Logo 上傳走 public disk,需要 /storage 連結
 docker compose exec dbap php artisan permissions:sync    # 同步權限目錄(--seed 已含;既有 DB 升級時單獨跑)
 ```
-> **seeder 目前只種平台外殼**:RBAC 角色 + 1 個 owner(預設帳號 `admin` / `password`)+ 系統設定預設值。
+> **seeder 目前只種平台外殼**:RBAC 角色 + 1 個初始 owner 帳號(首次登入強制設定自己的帳密)+ 系統設定預設值。
 > 不種功能、方案、訂閱、金鑰等示範資料 —— 登入後各表為空,接通外部 API 模組後再補。
 
 ### 5.5 驗證
 - front:`http://localhost:5173`
 - dbap:`http://localhost:8000`(admin API)
 - api:`http://localhost:8001`
-- **首次登入**:帳號 `admin` / 密碼 `password` → 強制進入「設定帳號密碼」頁,設定自己的帳號、
+- **首次登入**:以 seeder 建立的初始管理員帳密登入(見 `DatabaseSeeder.php`)→ 強制進入「設定帳號密碼」頁,設定自己的帳號、
   顯示名稱(留空用帳號,header 即顯示此名)與密碼(舊 token 全撤銷、重發);之後一律用新帳密登入。
   流程:登入帶 `must_change_credentials` → front 鎖在 `/setup` → `PUT /admin/account/setup` 設定後放行。
 - **實測 api `echo` 端到端**(選用):一鍵種 demo 方案/訂閱/金鑰並印出明文 key,然後直接打:

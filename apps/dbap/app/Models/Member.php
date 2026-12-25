@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 
 // 會員 / 客戶(CRM)。CONTRACTS §1 members。
 // 會員自助前端(front-member)經 session cookie 認證(guard `member`),帳號 = email。
@@ -17,6 +18,9 @@ use Illuminate\Notifications\Notifiable;
  * @property int $id
  * @property string $name
  * @property string $email
+ * @property Carbon|null $email_verified_at
+ * @property string|null $email_verification_code_hash
+ * @property Carbon|null $email_verification_expires_at
  * @property string|null $password
  * @property string $status
  * @property string|null $company
@@ -31,11 +35,12 @@ class Member extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $fillable = [
-        'name', 'email', 'password', 'must_change_password', 'company', 'status',
+        'name', 'email', 'email_verified_at', 'email_verification_code_hash', 'email_verification_expires_at',
+        'password', 'must_change_password', 'company', 'status',
         'tax_id', 'invoice_type', 'carrier_type', 'carrier_code', 'tags', 'notes',
     ];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'email_verification_code_hash'];
 
     protected function casts(): array
     {
@@ -43,6 +48,8 @@ class Member extends Authenticatable
             'tags' => 'array',
             'password' => 'hashed',
             'must_change_password' => 'boolean',
+            'email_verified_at' => 'datetime',
+            'email_verification_expires_at' => 'datetime',
         ];
     }
 
@@ -58,6 +65,11 @@ class Member extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === 'active';
+    }
+
+    public function isEmailVerified(): bool
+    {
+        return $this->email_verified_at !== null;
     }
 
     /** 此會員的 API 金鑰是否該被擋(停權 / 流失)。 */

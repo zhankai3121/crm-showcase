@@ -16,8 +16,8 @@
 # ============ stage: base(執行期基底,vendor 與 app 共用)============
 # vendor 階段刻意用同一個基底:composer 官方映像缺 pcntl / redis 等擴充,
 # 用 --ignore-platform-req 繞過等於「建置時沒驗證的相依,執行期才炸」。
-# 8.4.27 修正 CVE-2026-109618 / CVE-2026-109619(PHP-FPM 未授權 RCE);升 patch 時 tag 與 digest 一起換。
-FROM php:8.4.27-fpm-alpine@sha256:6b83fd767e1902ae4c89fe11f929f02e78bf769215c703060ac8a7c4be672c8c AS base
+# 8.4.29 修正 CVE-2026-115560 / CVE-2026-109618 / CVE-2026-109619 等修補;升 patch 時 tag 與 digest 一起換。
+FROM php:8.4.29-fpm-alpine@sha256:d17ceb771c11fd5d5afa8c5a520224a0dc21fa9ed86800e5d7d0b5dd53305a8f AS base
 
 # 執行期套件與擴充。建置工具鏈用 --virtual 裝、同一個 RUN 內移除,
 # 不讓 gcc / *-dev 留在正式映像(攻擊者無法在容器內編譯 exploit,掃描器也不會長期亮紅燈)。

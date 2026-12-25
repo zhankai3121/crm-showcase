@@ -49,8 +49,8 @@ class CommercialSubscriptionFlowTest extends TestCase
             ->assertOk()
             ->assertJsonFragment(['code' => 'starter_pub']);
 
-        // 2) 自助註冊(自動建立 session 登入)
-        $this->postJson('/member/register', [
+        // 2) 自助註冊 → 尚未驗證不可登入;驗證 6 位數驗證碼後才自動登入 session
+        $registered = $this->postJson('/member/register', [
             'name' => '王小明',
             'email' => 'ming@example.com',
             'company' => '測試科技',
@@ -58,6 +58,25 @@ class CommercialSubscriptionFlowTest extends TestCase
             'password_confirmation' => 'Password123!',
         ])
             ->assertCreated()
+            ->assertJsonPath('requires_verification', true)
+            ->assertJsonPath('email', 'ming@example.com')
+            ->json();
+
+        // 未驗證前不能登入
+        $this->postJson('/member/login', [
+            'email' => 'ming@example.com',
+            'password' => 'Password123!',
+        ])->assertForbidden();
+
+        // 輸入正確 6 碼驗證碼完成驗證並登入
+        $code = (string) ($registered['sandbox_verification_code'] ?? '');
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
+
+        $this->postJson('/member/verify-email', [
+            'email' => 'ming@example.com',
+            'code' => $code,
+        ])
+            ->assertOk()
             ->assertJsonPath('member.email', 'ming@example.com');
 
         // 3) 建立結帳單並在假收銀台以 Mastercard 5555 付款成功

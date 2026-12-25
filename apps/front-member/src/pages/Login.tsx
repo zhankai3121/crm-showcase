@@ -51,11 +51,7 @@ export default function Login() {
     <main ref={root} className="grid min-h-screen place-items-center px-4">
       <div className="w-full max-w-sm">
         <div className="lin mb-8 flex flex-col items-center text-center">
-          {logoUrl ? (
-            <img src={logoUrl} alt={fullName} className="mb-4 h-14 w-14 rounded-lg object-contain" />
-          ) : (
-            <div className="mb-4 h-14 w-14 rounded-lg bg-accent shadow-card" />
-          )}
+          <img src={logoUrl || '/brand-logo.svg'} alt={fullName} className="mb-4 h-14 w-14 rounded-lg object-contain" />
           <h1 className="font-display text-2xl font-bold text-content">
             {namePrimary}
             {nameSecondary && <span className="ml-1 font-normal text-content-muted">{nameSecondary}</span>}

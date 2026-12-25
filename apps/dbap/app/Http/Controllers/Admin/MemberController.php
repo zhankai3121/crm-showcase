@@ -46,7 +46,10 @@ class MemberController extends Controller
     {
         $data = $this->validateMember($request, creating: true);
 
-        $member = Member::create($data);
+        $member = Member::create([
+            ...$data,
+            'email_verified_at' => now(),
+        ]);
 
         AuditLogger::record('member.create', $member, ['email' => $member->email]);
         ActivityLogger::record($member, 'note', '建立客戶');

@@ -16,6 +16,7 @@ class MemberFactory extends Factory
         return [
             'name' => fake()->company(),
             'email' => fake()->unique()->safeEmail(),
+            'email_verified_at' => now(),
             'password' => 'password',   // 'hashed' cast 自動雜湊
             'must_change_password' => false,
             'company' => fake()->company(),

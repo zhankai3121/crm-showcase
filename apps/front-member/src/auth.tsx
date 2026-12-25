@@ -10,11 +10,20 @@ export interface Member {
   google_linked: boolean
 }
 
+export interface RegisterResult {
+  requires_verification: boolean
+  email: string
+  message: string
+  sandbox_verification_code?: string
+}
+
 interface AuthContextValue {
   member: Member | null
   loading: boolean
   login: (email: string, password: string) => Promise<Member>
-  register: (payload: { name: string; email: string; password: string; password_confirmation: string; company?: string }) => Promise<Member>
+  register: (payload: { name: string; email: string; password: string; password_confirmation: string; company?: string }) => Promise<RegisterResult>
+  verifyEmail: (email: string, code: string) => Promise<Member>
+  resendVerification: (email: string) => Promise<{ ok: boolean; message: string; sandbox_verification_code?: string }>
   setPassword: (password: string, confirm: string) => Promise<Member>
   unlinkGoogle: () => Promise<void>
   logout: () => Promise<void>
@@ -45,13 +54,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const register = useCallback(
-    async (payload: { name: string; email: string; password: string; password_confirmation: string; company?: string }): Promise<Member> => {
-      const r = await api.post<{ member: Member }>('/register', payload)
-      setMember(r.data.member)
-      return r.data.member
+    async (payload: { name: string; email: string; password: string; password_confirmation: string; company?: string }): Promise<RegisterResult> => {
+      const r = await api.post<RegisterResult>('/register', payload)
+      return r.data
     },
     [],
   )
+
+  const verifyEmail = useCallback(async (email: string, code: string): Promise<Member> => {
+    const r = await api.post<{ member: Member }>('/verify-email', { email, code })
+    setMember(r.data.member)
+    return r.data.member
+  }, [])
+
+  const resendVerification = useCallback(async (email: string) => {
+    const r = await api.post<{ ok: boolean; message: string; sandbox_verification_code?: string }>('/resend-verification', { email })
+    return r.data
+  }, [])
 
   const setPassword = useCallback(async (password: string, confirm: string): Promise<Member> => {
     const r = await api.put<{ member: Member }>('/account/password', {
@@ -77,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ member, loading, login, register, setPassword, unlinkGoogle, logout }}>
+    <AuthContext.Provider value={{ member, loading, login, register, verifyEmail, resendVerification, setPassword, unlinkGoogle, logout }}>
       {children}
     </AuthContext.Provider>
   )

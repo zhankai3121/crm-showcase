@@ -20,9 +20,11 @@ Route::get('csrf-cookie', fn () => response()->noContent());
 // 登入節流(C4.2):5 次 / 15 分,IP 與帳號各一個桶,任一滿就擋。
 Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
 
-// 公開定價方案與自助註冊(訪客可先瀏覽已上架方案 → 註冊 → 結帳開通)。
+// 公開定價方案、自助註冊與信箱驗證(訪客可先瀏覽已上架方案 → 註冊 → 信箱驗證 → 結帳開通)。
 Route::get('public-plans', [CheckoutController::class, 'plans']);
 Route::post('register', [AuthController::class, 'register'])->middleware('throttle:member-register');
+Route::post('verify-email', [AuthController::class, 'verifyEmail'])->middleware('throttle:login');
+Route::post('resend-verification', [AuthController::class, 'resendVerification'])->middleware('throttle:member-register');
 
 // 會員系統外觀(主/副站名 + logo + icon)。公開:登入頁 / 標題 / favicon 認證前就要用。
 Route::get('branding', [SystemController::class, 'memberBranding']);

@@ -414,7 +414,7 @@ GET /internal/features/manifest   (api 提供)
 ## 5. Seed(開發用種子)
 
 只種「平台外殼」(不綁任何功能):
-- RBAC 角色 + 1 個 owner(預設帳號 `admin` / `password`,首次登入強制設定自己帳密)
+- RBAC 角色 + 1 個初始 owner(由 seeder 建立,首次登入強制設定自己的帳密)
 - 權限目錄(`permissions:sync`,owner 全持有)
 - 系統設定預設值(report webhook 開關等)
 

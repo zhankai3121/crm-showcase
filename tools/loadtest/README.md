@@ -56,4 +56,4 @@ docker compose -f docker-compose.prod.yml logs --since 4m dbap-web | grep -c 'GE
 
 | 日期 | 環境(機器規格) | 腳本 | 參數 | p95 | 錯誤率 | 結論 |
 |---|---|---|---|---|---|---|
-| (待填) | | | | | | |
+| 2026-12-25 | 本機 WSL2 Docker Compose(dev stack: `php artisan serve` + Redis 7) | `sync.js` | `RATE=8 DURATION=15s`(121 reqs) | `18.31ms`(avg `17.79ms`) | `0.00%` | 通過門檻(p95 < 300ms、錯誤率 < 1%);正式堆疊上線後再補高併發 `php-fpm` 壓測 |

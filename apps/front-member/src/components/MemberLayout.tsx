@@ -20,7 +20,7 @@ export default function MemberLayout() {
       <header className="sticky top-0 z-10 border-b border-border bg-surface/90 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2">
-            {logoUrl && <img src={logoUrl} alt="" className="h-6 w-6 rounded object-contain" />}
+            <img src={logoUrl || '/brand-logo.svg'} alt="" className="h-6 w-6 rounded object-contain" />
             <span className="font-display text-lg font-bold text-content">
               {namePrimary}
               {nameSecondary && <span className="ml-1 font-normal text-content-muted">{nameSecondary}</span>}

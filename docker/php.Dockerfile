@@ -2,8 +2,8 @@
 # dev 版:php artisan serve + volume 掛載原始碼;不在此 COPY 程式碼。
 # 正式環境另做:php-fpm + nginx(或 Laravel Octane/Swoole)+ opcache。
 
-# 釘修補版 + digest(CVE-2026-109618 / CVE-2026-109619 於 8.4.27 修正)。
-FROM php:8.4.27-cli@sha256:a4ae1f57e22b89a0a69c5e085b3010ee727d094e1542d249e48a01bec3c44810
+# 釘修補版 + digest(8.4.29 修正 CVE-2026-115560 等 29 個 CVE)。
+FROM php:8.4.29-cli@sha256:d651ca5519da2540f5c7c90488f6e6296a8a768abe6d379a6f53b73d5c413b89
 
 RUN apt-get update && apt-get install -y \
         git unzip libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev libfreetype6-dev \
