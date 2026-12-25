@@ -22,7 +22,8 @@ FROM php:8.4.29-fpm-alpine@sha256:d17ceb771c11fd5d5afa8c5a520224a0dc21fa9ed86800
 # 執行期套件與擴充。建置工具鏈用 --virtual 裝、同一個 RUN 內移除,
 # 不讓 gcc / *-dev 留在正式映像(攻擊者無法在容器內編譯 exploit,掃描器也不會長期亮紅燈)。
 # fcgi 是 HEALTHCHECK 用的 cgi-fcgi client,體積小,留下。
-RUN apk add --no-cache libzip fcgi libpng libjpeg-turbo libwebp freetype \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache libzip fcgi libpng libjpeg-turbo libwebp freetype \
     && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS libzip-dev linux-headers \
         libpng-dev libjpeg-turbo-dev libwebp-dev freetype-dev \
     && docker-php-ext-configure gd --with-jpeg --with-webp --with-freetype \
