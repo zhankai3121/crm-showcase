@@ -23,7 +23,7 @@ class ResetAgentTwoFactor extends Command
     public function handle(): int
     {
         $account = $this->argument('account');
-        $agent = is_string($account) ? Agent::query()->where('email', $account)->first() : null;
+        $agent = Agent::query()->where('email', $account)->first();
         if ($agent === null) {
             $this->error('找不到這個管理員帳號。');
 
