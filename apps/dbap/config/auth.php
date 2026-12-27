@@ -31,6 +31,21 @@ return [
         explode(',', (string) env('AUTH_REQUIRE_2FA_ROLES', 'owner')),
     ))),
 
+    /*
+    |--------------------------------------------------------------------------
+    | 鎖定變更帳密與 2FA 的公開展示帳號(程-5)
+    |--------------------------------------------------------------------------
+    |
+    | 清單內的管理員與會員帳號禁止修改密碼、首次設定與變更 2FA,避免訪客鎖死展示帳號。
+    | AUTH_LOCKED_DEMO_EMAILS 逗號分隔;留空則不鎖定任何帳號。
+    |
+    */
+
+    'locked_demo_emails' => array_values(array_filter(array_map(
+        fn (string $v): string => mb_strtolower(trim($v)),
+        explode(',', (string) env('AUTH_LOCKED_DEMO_EMAILS', 'viewer@showcase.test,demo@showcase.test,overdue@showcase.test')),
+    ))),
+
     'defaults' => [
         'guard' => env('AUTH_GUARD', 'web'),
         'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),

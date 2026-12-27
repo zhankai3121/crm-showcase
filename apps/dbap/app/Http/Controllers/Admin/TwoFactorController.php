@@ -7,6 +7,7 @@ use App\Http\Middleware\EnforceTwoFactorEnrollment;
 use App\Models\Agent;
 use App\Services\AuditLogger;
 use App\Services\TwoFactorService;
+use App\Support\DemoAccountGuard;
 use App\Support\LoginGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,6 +40,7 @@ class TwoFactorController extends Controller
     public function start(Request $request): JsonResponse
     {
         $agent = $this->agent($request);
+        DemoAccountGuard::forbidIfLocked((string) $agent->email);
         if ($agent->hasTwoFactor()) {
             throw ValidationException::withMessages(['code' => ['已經啟用了;要換裝置請先停用再重新啟用。']]);
         }
@@ -57,6 +59,7 @@ class TwoFactorController extends Controller
     public function confirm(Request $request): JsonResponse
     {
         $agent = $this->agent($request);
+        DemoAccountGuard::forbidIfLocked((string) $agent->email);
         $data = $request->validate(['code' => ['required', 'string', 'max:32']]);
 
         if ($agent->totp_secret === null) {
@@ -82,6 +85,7 @@ class TwoFactorController extends Controller
     public function disable(Request $request): JsonResponse
     {
         $agent = $this->agent($request);
+        DemoAccountGuard::forbidIfLocked((string) $agent->email);
         $data = $request->validate([
             'password' => ['required', 'string'],
             'code' => ['required', 'string', 'max:32'],

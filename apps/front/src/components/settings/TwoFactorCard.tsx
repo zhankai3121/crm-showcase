@@ -21,7 +21,8 @@ interface Status {
  */
 export function TwoFactorCard() {
   const qc = useQueryClient()
-  const { applySession } = useAuth()
+  const { agent, applySession } = useAuth()
+  const locked = !!agent?.account_locked
   // 啟用 / 停用後重拿一次自己的 profile:two_factor_enabled 變了,強制 2FA 的導轉要跟著解除 / 生效。
   const refreshProfile = () =>
     api
@@ -121,13 +122,23 @@ export function TwoFactorCard() {
         </div>
       )}
 
-      {!enabled && !setup && (
-        <Button color="primary" className="mt-4" isLoading={start.isPending} onPress={() => start.mutate()}>
+      {locked && (
+        <div
+          id="two-factor-locked-notice"
+          role="status"
+          className="mt-3 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-content"
+        >
+          此為公開展示體驗帳號，已鎖定兩步驟驗證設定以維持展示可用性。
+        </div>
+      )}
+
+      {!locked && !enabled && !setup && (
+        <Button id="two-factor-enable-btn" color="primary" className="mt-4" isLoading={start.isPending} onPress={() => start.mutate()}>
           啟用兩步驟驗證
         </Button>
       )}
 
-      {!enabled && setup && (
+      {!locked && !enabled && setup && (
         <div className="mt-4 space-y-3">
           <p className="text-sm text-content-muted">用驗證器 App 掃描,再輸入畫面上的 6 位數碼完成啟用。</p>
           <canvas ref={canvas} className="rounded bg-white p-2" />
@@ -151,7 +162,7 @@ export function TwoFactorCard() {
         </div>
       )}
 
-      {enabled && (
+      {!locked && enabled && (
         <div className="mt-4 space-y-3">
           <div className="flex flex-wrap items-end gap-2">
             <Input

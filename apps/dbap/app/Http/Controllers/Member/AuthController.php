@@ -10,6 +10,7 @@ use App\Services\AuditLogger;
 use App\Services\NotificationService;
 use App\Services\Payment\MockPaymentGateway;
 use App\Support\Broker\MemberAccountResolver;
+use App\Support\DemoAccountGuard;
 use App\Support\LoginGuard;
 use App\Support\SessionRegistry;
 use App\Support\SignedInHint;
@@ -208,6 +209,7 @@ class AuthController extends Controller
     public function setPassword(Request $request): JsonResponse
     {
         $member = $this->current($request);
+        DemoAccountGuard::forbidIfLocked((string) $member->email);
 
         $data = $request->validate([
             'password' => ['required', 'string', 'min:8', 'confirmed'],

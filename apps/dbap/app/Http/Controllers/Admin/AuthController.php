@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnforceTwoFactorEnrollment;
 use App\Models\Agent;
 use App\Services\TwoFactorService;
+use App\Support\DemoAccountGuard;
 use App\Support\LoginGuard;
 use App\Support\SessionRegistry;
 use App\Support\SignedInHint;
@@ -124,6 +125,7 @@ class AuthController extends Controller
     public function setupCredentials(Request $request): JsonResponse
     {
         $agent = $this->current($request);
+        DemoAccountGuard::forbidIfLocked((string) $agent->email);
 
         $data = $request->validate([
             'account' => ['required', 'string', 'max:255', Rule::unique('agents', 'email')->ignore($agent->id)],
@@ -149,6 +151,7 @@ class AuthController extends Controller
     public function changePassword(Request $request): JsonResponse
     {
         $agent = $this->current($request);
+        DemoAccountGuard::forbidIfLocked((string) $agent->email);
 
         $data = $request->validate([
             'current_password' => ['required', 'string'],
@@ -201,6 +204,7 @@ class AuthController extends Controller
             'must_change_credentials' => (bool) $agent->must_change_credentials,
             'two_factor_enabled' => $agent->hasTwoFactor(),
             'two_factor_required' => EnforceTwoFactorEnrollment::requiredFor($agent),
+            'account_locked' => DemoAccountGuard::isLocked((string) $agent->email),
         ];
     }
 }

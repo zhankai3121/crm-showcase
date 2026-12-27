@@ -12,6 +12,8 @@ export interface Agent {
   two_factor_enabled: boolean
   /** 角色被要求啟用 2FA(後端 AUTH_REQUIRE_2FA_ROLES);未啟用前後台只能進帳號設定。 */
   two_factor_required: boolean
+  /** 公開展示帳號鎖定:禁止變更密碼與 2FA。 */
+  account_locked?: boolean
 }
 
 /** 密碼對了但還差第二步驟時,login() 回這個而不是 Agent。 */
