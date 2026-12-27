@@ -47,9 +47,9 @@ class AuthController extends Controller
             LoginGuard::fail();
         }
 
-        // 有 2FA 的帳號:密碼只是第一步,這裡**不建立登入狀態**,只在 session 裡放一張
-        // 短效的待驗票(agent id + 到期時間)。密碼被外洩時,攻擊者停在這一步。
-        if ($agent->hasTwoFactor()) {
+        // 全站 2FA 啟用且帳號已綁定:密碼只是第一步,這裡**不建立登入狀態**,只在 session 裡放一張
+        // 短效的待驗票(agent id + 到期時間)。全站關閉時直接跳過 2FA(保留既有綁定資料)。
+        if (EnforceTwoFactorEnrollment::isGlobalEnabled() && $agent->hasTwoFactor()) {
             $request->session()->regenerate();   // 待驗階段也換 id,擋 fixation
             $request->session()->put(self::PENDING_KEY, [
                 'agent_id' => $agent->id,
@@ -82,7 +82,7 @@ class AuthController extends Controller
         }
 
         $agent = Agent::find($pending['agent_id']);
-        if ($agent === null || ! $agent->isActive() || ! $agent->hasTwoFactor()) {
+        if ($agent === null || ! $agent->isActive() || ! EnforceTwoFactorEnrollment::isGlobalEnabled() || ! $agent->hasTwoFactor()) {
             $request->session()->forget(self::PENDING_KEY);
             LoginGuard::fail();
         }

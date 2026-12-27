@@ -8,6 +8,7 @@ import { useAuth, type Agent } from '@/auth'
 
 interface Status {
   enabled: boolean
+  global_enabled: boolean
   confirmed_at: string | null
   recovery_codes_left: number
 }
@@ -82,15 +83,26 @@ export function TwoFactorCard() {
   })
 
   const enabled = status.data?.enabled ?? false
+  const globalEnabled = status.data?.global_enabled ?? true
 
   return (
-    <section className="rounded-lg border border-border bg-bg-elevated/40 p-5">
-      <h2 className="font-display text-base font-semibold text-content">兩步驟驗證</h2>
-      <p className="mt-1 text-sm text-content-muted">
+    <section id="two-factor-card" className="rounded-lg border border-border bg-bg-elevated/40 p-5">
+      <h2 id="two-factor-title" className="font-display text-base font-semibold text-content">兩步驟驗證</h2>
+      <p id="two-factor-desc" className="mt-1 text-sm text-content-muted">
         {enabled
           ? `已啟用${status.data ? `,剩餘 ${status.data.recovery_codes_left} 組備援碼` : ''}。`
           : '密碼被猜到或外洩時,這是最後一道門。啟用後登入需要驗證器 App 上的 6 位數碼。'}
       </p>
+
+      {status.data && !globalEnabled && (
+        <div
+          id="two-factor-global-disabled-notice"
+          role="status"
+          className="mt-3 rounded-md border border-border-soft bg-surface px-3 py-2 text-xs text-content-muted"
+        >
+          目前全站後台 2FA 登入驗證為關閉狀態，登入時不會要求輸入驗證碼；您仍可預先綁定或管理驗證器，待主管理員於「系統 → 安全設定」開啟後即生效。
+        </div>
+      )}
 
       {recoveryCodes && (
         <div className="mt-4 rounded-md border border-warning/40 bg-warning/10 p-4">

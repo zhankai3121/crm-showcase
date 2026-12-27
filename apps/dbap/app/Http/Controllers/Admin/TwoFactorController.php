@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnforceTwoFactorEnrollment;
 use App\Models\Agent;
 use App\Services\AuditLogger;
 use App\Services\TwoFactorService;
@@ -28,6 +29,7 @@ class TwoFactorController extends Controller
 
         return response()->json([
             'enabled' => $agent->hasTwoFactor(),
+            'global_enabled' => EnforceTwoFactorEnrollment::isGlobalEnabled(),
             'confirmed_at' => $agent->totp_confirmed_at,
             'recovery_codes_left' => is_array($agent->totp_recovery_codes) ? count($agent->totp_recovery_codes) : 0,
         ]);

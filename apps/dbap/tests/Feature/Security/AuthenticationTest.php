@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Security;
 
+use App\Http\Middleware\EnforceTwoFactorEnrollment;
 use App\Models\Agent;
 use App\Models\Member;
+use App\Models\SystemSetting;
 use App\Services\TwoFactorService;
 use App\Support\SessionRegistry;
 use Illuminate\Support\Facades\Hash;
@@ -134,6 +136,7 @@ class AuthenticationTest extends TestCase
 
     public function test_兩步驟驗證_密碼通過後尚未登入(): void
     {
+        SystemSetting::set(EnforceTwoFactorEnrollment::SETTING_KEY, true);
         $agent = $this->agent();
         $secret = app(TwoFactorService::class)->generateSecret();
         $agent->forceFill(['totp_secret' => $secret, 'totp_confirmed_at' => now()])->save();
@@ -146,8 +149,26 @@ class AuthenticationTest extends TestCase
         $this->getJson('/admin/me')->assertUnauthorized();
     }
 
+    public function test_全站關閉_2fa_時已綁定帳號直接登入並保留設定(): void
+    {
+        SystemSetting::set(EnforceTwoFactorEnrollment::SETTING_KEY, false);
+        $agent = $this->agent();
+        $secret = app(TwoFactorService::class)->generateSecret();
+        $agent->forceFill(['totp_secret' => $secret, 'totp_confirmed_at' => now()])->save();
+
+        $this->postJson('/admin/login', ['email' => 'boss@example.test', 'password' => 'correct-horse-battery'])
+            ->assertOk()
+            ->assertJsonPath('agent.email', 'boss@example.test')
+            ->assertJsonMissing(['two_factor_required' => true]);
+
+        $this->getJson('/admin/me')->assertOk();
+        // 既有的 2FA 綁定資料必須保留,日後重新啟用免重綁
+        $this->assertTrue($agent->refresh()->hasTwoFactor());
+    }
+
     public function test_兩步驟驗證_正確驗證碼才完成登入(): void
     {
+        SystemSetting::set(EnforceTwoFactorEnrollment::SETTING_KEY, true);
         $agent = $this->agent();
         $twoFactor = app(TwoFactorService::class);
         $secret = $twoFactor->generateSecret();
@@ -164,6 +185,7 @@ class AuthenticationTest extends TestCase
 
     public function test_備援碼只能用一次(): void
     {
+        SystemSetting::set(EnforceTwoFactorEnrollment::SETTING_KEY, true);
         $agent = $this->agent();
         $twoFactor = app(TwoFactorService::class);
         [$plain, $hashed] = $twoFactor->generateRecoveryCodes();

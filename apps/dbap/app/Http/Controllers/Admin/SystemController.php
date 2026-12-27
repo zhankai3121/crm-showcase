@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnforceTwoFactorEnrollment;
 use App\Models\SystemSetting;
 use App\Rules\DiscordWebhookUrl;
 use App\Services\AuditLogger;
@@ -161,10 +162,11 @@ class SystemController extends Controller
         return response()->json($this->appearance($data['scope']));
     }
 
-    /** GET /admin/system/settings — webhook 設定 + 各服務開關 + log 來源清單。 */
+    /** GET /admin/system/settings — webhook 設定 + 各服務開關 + log 來源清單 + 全站安全設定。 */
     public function settings(): JsonResponse
     {
         return response()->json([
+            'admin_2fa_enabled' => EnforceTwoFactorEnrollment::isGlobalEnabled(),
             'discord_webhook_url' => SystemSetting::get('discord_webhook_url', ''),
             'report_min_level' => SystemSetting::get('report_min_level', 'error'),
             'report_enabled' => collect(self::SERVICE_LABELS)
@@ -190,28 +192,47 @@ class SystemController extends Controller
         return SystemSetting::getBool("report_enabled_{$source}");
     }
 
-    /** PUT /admin/system/settings — 更新 webhook + 開關(owner)。 */
+    /** PUT /admin/system/settings — 更新 webhook / 全站安全設定(owner)。僅更新有傳入的欄位。 */
     public function updateSettings(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'discord_webhook_url' => ['nullable', 'url', 'max:500', new DiscordWebhookUrl],
-            'report_min_level' => ['nullable', 'in:'.implode(',', self::REPORT_LEVELS)],
-            'report_enabled' => ['array'],
+            'admin_2fa_enabled' => ['sometimes', 'boolean'],
+            'discord_webhook_url' => ['sometimes', 'nullable', 'url', 'max:500', new DiscordWebhookUrl],
+            'report_min_level' => ['sometimes', 'nullable', 'in:'.implode(',', self::REPORT_LEVELS)],
+            'report_enabled' => ['sometimes', 'array'],
             'report_enabled.dbap' => ['boolean'],
             'report_enabled.api' => ['boolean'],
             'report_enabled.front-admin' => ['boolean'],
             'report_enabled.front-member' => ['boolean'],
         ]);
 
-        SystemSetting::set('discord_webhook_url', $data['discord_webhook_url'] ?? '');
-        SystemSetting::set('report_min_level', $data['report_min_level'] ?? 'error');
-        foreach (DiscordReporter::SOURCES as $src) {
-            if (isset($data['report_enabled'][$src])) {
-                SystemSetting::set("report_enabled_{$src}", (bool) $data['report_enabled'][$src]);
+        $changes = null;
+        if (array_key_exists('admin_2fa_enabled', $data)) {
+            $old2fa = EnforceTwoFactorEnrollment::isGlobalEnabled();
+            $new2fa = (bool) $data['admin_2fa_enabled'];
+            SystemSetting::set(EnforceTwoFactorEnrollment::SETTING_KEY, $new2fa);
+            if ($old2fa !== $new2fa) {
+                $changes = [
+                    'old' => ['admin_2fa_enabled' => $old2fa],
+                    'new' => ['admin_2fa_enabled' => $new2fa],
+                ];
+            }
+        }
+        if (array_key_exists('discord_webhook_url', $data)) {
+            SystemSetting::set('discord_webhook_url', $data['discord_webhook_url'] ?? '');
+        }
+        if (array_key_exists('report_min_level', $data)) {
+            SystemSetting::set('report_min_level', $data['report_min_level'] ?? 'error');
+        }
+        if (array_key_exists('report_enabled', $data)) {
+            foreach (DiscordReporter::SOURCES as $src) {
+                if (isset($data['report_enabled'][$src])) {
+                    SystemSetting::set("report_enabled_{$src}", (bool) $data['report_enabled'][$src]);
+                }
             }
         }
 
-        AuditLogger::record('system.settings.update', null, ['changed' => array_keys($data)]);
+        AuditLogger::record('system.settings.update', null, ['changed' => array_keys($data)], null, $changes);
 
         return $this->settings();
     }

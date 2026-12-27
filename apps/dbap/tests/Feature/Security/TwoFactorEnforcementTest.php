@@ -2,65 +2,73 @@
 
 namespace Tests\Feature\Security;
 
+use App\Http\Middleware\EnforceTwoFactorEnrollment;
+use App\Models\SystemSetting;
 use Tests\TestCase;
 
 /**
- * 強制指定角色啟用兩步驟驗證(D5)。
- *
- * 後台對全網公開:只靠密碼的 owner 帳號外洩 = 整個平台被接管。
- * 關卡在伺服器端,前端的導轉只是 UI。
+ * 全站統一兩步驟驗證設定(由 owner 於系統設定開關,且不封鎖未綁定者操作後台)。
  */
 class TwoFactorEnforcementTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-        config(['auth.require_2fa_roles' => ['owner']]);
-    }
-
-    public function test_未啟用_2fa_的_owner_什麼都不能做(): void
+    public function test_預設關閉時不封鎖任何管理員(): void
     {
         $this->actingAsAgent('owner', twoFactor: false);
-
-        $this->getJson('/admin/members')
-            ->assertStatus(403)
-            ->assertJsonPath('error.code', 'TWO_FACTOR_ENROLLMENT_REQUIRED');
-        $this->getJson('/admin/dashboard')->assertStatus(403);
-    }
-
-    public function test_未啟用時仍可以進帳號設定去啟用(): void
-    {
-        $this->actingAsAgent('owner', twoFactor: false);
-
+        $this->getJson('/admin/members')->assertOk();
         $this->getJson('/admin/me')
             ->assertOk()
-            ->assertJsonPath('agent.two_factor_required', true)
-            ->assertJsonPath('agent.two_factor_enabled', false);
-        $this->getJson('/admin/account/2fa')->assertOk();
-        $this->postJson('/admin/account/2fa')->assertOk();   // 開始啟用
+            ->assertJsonPath('agent.two_factor_required', false);
+
+        $this->actingAsAgent('support', ['members.view'], twoFactor: false);
+        $this->getJson('/admin/members')->assertOk();
+        $this->getJson('/admin/me')
+            ->assertOk()
+            ->assertJsonPath('agent.two_factor_required', false);
     }
 
-    public function test_啟用後放行(): void
+    public function test_全站啟用後未綁定_2fa_的管理員仍可正常使用後台(): void
+    {
+        SystemSetting::set(EnforceTwoFactorEnrollment::SETTING_KEY, true);
+
+        $this->actingAsAgent('owner', twoFactor: false);
+        $this->getJson('/admin/members')->assertOk();
+        $this->getJson('/admin/dashboard')->assertOk();
+        $this->getJson('/admin/me')
+            ->assertOk()
+            ->assertJsonPath('agent.two_factor_required', false)
+            ->assertJsonPath('agent.two_factor_enabled', false);
+        $this->getJson('/admin/account/2fa')
+            ->assertOk()
+            ->assertJsonPath('global_enabled', true);
+
+        $this->actingAsAgent('support', ['members.view'], twoFactor: false);
+        $this->getJson('/admin/members')->assertOk();
+    }
+
+    public function test_owner_可透過系統設定切換全站_2fa_且不影響其他設定(): void
     {
         $this->actingAsAgent('owner');
+        SystemSetting::set('discord_webhook_url', 'https://discord.com/api/webhooks/123/abc');
 
-        $this->getJson('/admin/members')->assertOk();
-        $this->getJson('/admin/me')->assertJsonPath('agent.two_factor_enabled', true);
+        $this->getJson('/admin/system/settings')
+            ->assertOk()
+            ->assertJsonPath('admin_2fa_enabled', false);
+
+        $this->putJson('/admin/system/settings', ['admin_2fa_enabled' => true])
+            ->assertOk()
+            ->assertJsonPath('admin_2fa_enabled', true)
+            ->assertJsonPath('discord_webhook_url', 'https://discord.com/api/webhooks/123/abc');
+
+        $this->putJson('/admin/system/settings', ['admin_2fa_enabled' => false])
+            ->assertOk()
+            ->assertJsonPath('admin_2fa_enabled', false);
     }
 
-    public function test_不在名單內的角色不受影響(): void
+    public function test_非_owner_不能修改全站_2fa_設定(): void
     {
         $this->actingAsAgent('support', ['members.view'], twoFactor: false);
 
-        $this->getJson('/admin/members')->assertOk();
-        $this->getJson('/admin/me')->assertJsonPath('agent.two_factor_required', false);
-    }
-
-    public function test_名單設為空就不強制(): void
-    {
-        config(['auth.require_2fa_roles' => []]);
-        $this->actingAsAgent('owner', twoFactor: false);
-
-        $this->getJson('/admin/members')->assertOk();
+        $this->putJson('/admin/system/settings', ['admin_2fa_enabled' => true])
+            ->assertStatus(403);
     }
 }

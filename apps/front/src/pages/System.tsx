@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Input, Select, SelectItem, Switch, Tab, Tabs } from '@heroui/react'
 import { api, apiError } from '@/lib/api'
 import { toastApiError, toastOk } from '@/lib/toast'
-import { useAuth } from '@/auth'
+import { useAuth, type Agent } from '@/auth'
 import type { ServiceKey, SystemSettings } from '@/lib/types'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { QueryState } from '@/components/ui/QueryState'
@@ -24,11 +24,14 @@ export default function System() {
   return (
     <div>
       <PageHeader title="系統" subtitle="平台維運設定(owner)" />
-      <Tabs aria-label="系統功能" variant="underlined" classNames={{ tabList: 'mb-2' }}>
-        <Tab key="appearance" title="外觀設定">
+      <Tabs id="system-tabs" aria-label="系統功能" variant="underlined" classNames={{ tabList: 'mb-2' }}>
+        <Tab id="system-tab-appearance" key="appearance" title="外觀設定">
           <AppearanceTab />
         </Tab>
-        <Tab key="webhook" title="報錯 Webhook">
+        <Tab id="system-tab-security" key="security" title="安全設定">
+          <SecuritySettings />
+        </Tab>
+        <Tab id="system-tab-webhook" key="webhook" title="報錯 Webhook">
           <WebhookSettings />
         </Tab>
       </Tabs>
@@ -245,6 +248,83 @@ function ImageSlot({
             </Button>
           )}
         </div>
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------------- 安全設定 ------------------------------- */
+
+function SecuritySettings() {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['system', 'settings'],
+    queryFn: async () => (await api.get<SystemSettings>('/system/settings')).data,
+  })
+
+  return (
+    <section id="system-security-section" className="rounded-lg border border-border bg-bg-elevated/40 p-5">
+      <div id="system-security-title" className="mb-1 font-display text-base font-semibold text-content">
+        後台管理登入兩步驟驗證（2FA）
+      </div>
+      <p id="system-security-desc" className="mb-4 text-sm text-content-muted">
+        全站統一控制所有後台管理員（含主管理員與子管理員）的登入兩步驟驗證。
+      </p>
+
+      <QueryState isLoading={isLoading} error={error}>
+        {data && <SecurityEditor enabled={data.admin_2fa_enabled} />}
+      </QueryState>
+    </section>
+  )
+}
+
+function SecurityEditor({ enabled }: { enabled: boolean }) {
+  const qc = useQueryClient()
+  const { applySession } = useAuth()
+
+  const toggle = useMutation({
+    mutationFn: (next: boolean) => api.put<SystemSettings>('/system/settings', { admin_2fa_enabled: next }),
+    onSuccess: (res) => {
+      const isOn = res.data.admin_2fa_enabled
+      toastOk(
+        isOn ? '已啟用全站後台 2FA' : '已關閉全站後台 2FA',
+        isOn
+          ? '已綁定兩步驟驗證的管理員登入時須輸入驗證碼。'
+          : '所有後台管理員登入將跳過 2FA 驗證，既有的驗證器綁定資料會保留。',
+      )
+      qc.invalidateQueries({ queryKey: ['system', 'settings'] })
+      qc.invalidateQueries({ queryKey: ['2fa'] })
+      // 同步更新目前登入者 profile：若 owner 尚未綁定且剛開啟全站 2FA，會平滑導向「設定 → 帳號安全」。
+      api
+        .get<{ agent: Agent }>('/me')
+        .then((r) => applySession(r.data.agent))
+        .catch(() => {})
+    },
+    onError: (e) => toastApiError('更新安全設定失敗', e),
+  })
+
+  return (
+    <div id="system-security-editor" className="max-w-xl space-y-3">
+      <div
+        id="system-security-2fa-row"
+        className="flex items-center justify-between gap-4 rounded-md border border-border-soft px-4 py-3"
+      >
+        <div id="system-security-2fa-info">
+          <div id="system-security-2fa-label" className="text-sm font-medium text-content">
+            啟用全站兩步驟驗證
+          </div>
+          <p id="system-security-2fa-hint" className="mt-0.5 text-xs text-content-muted">
+            {enabled
+              ? '目前為開啟狀態：已綁定 2FA 的管理員登入時須輸入驗證碼（未綁定者不影響後台操作，可至「設定 → 帳號安全」自行綁定）。'
+              : '目前為關閉狀態：所有後台管理員登入皆跳過 2FA（既有綁定資料保留，重新啟用免重綁）。'}
+          </p>
+        </div>
+        <Switch
+          id="system-security-2fa-switch"
+          aria-label="啟用全站兩步驟驗證"
+          isSelected={enabled}
+          isDisabled={toggle.isPending}
+          onValueChange={(v) => toggle.mutate(v)}
+        />
       </div>
     </div>
   )

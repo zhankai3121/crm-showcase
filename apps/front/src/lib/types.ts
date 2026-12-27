@@ -208,6 +208,7 @@ export interface PermissionCatalog {
 export type ServiceKey = 'dbap' | 'api' | 'front-admin' | 'front-member'
 
 export interface SystemSettings {
+  admin_2fa_enabled: boolean
   discord_webhook_url: string
   report_min_level: string
   report_enabled: Record<ServiceKey, boolean>
