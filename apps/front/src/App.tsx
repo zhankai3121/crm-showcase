@@ -16,6 +16,7 @@ const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Members = lazy(() => import('@/pages/Members'))
 const MemberDetail = lazy(() => import('@/pages/MemberDetail'))
 const SubAdmins = lazy(() => import('@/pages/SubAdmins'))
+const RelationExplorer = lazy(() => import('@/pages/RelationExplorer'))
 const Plans = lazy(() => import('@/pages/Plans'))
 const Subscriptions = lazy(() => import('@/pages/Subscriptions'))
 const ApiKeys = lazy(() => import('@/pages/ApiKeys'))
@@ -41,6 +42,7 @@ export default function App() {
               <Route path="/members" element={<Members />} />
               <Route path="/members/:id" element={<MemberDetail />} />
               <Route path="/sub-admins" element={<SubAdmins />} />
+              <Route path="/relations" element={<RelationExplorer />} />
               <Route path="/plans" element={<Plans />} />
               <Route path="/subscriptions" element={<Subscriptions />} />
               <Route path="/api-keys" element={<ApiKeys />} />

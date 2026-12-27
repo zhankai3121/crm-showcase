@@ -9,6 +9,7 @@ return [
     // 模組 => 標籤 + 能力。view=檢視(讀)、manage=管理(寫)。
     'modules' => [
         'members' => ['label' => '客戶', 'abilities' => ['view', 'manage']],
+        'relations' => ['label' => '關聯總覽', 'abilities' => ['view']],
         'plans' => ['label' => '方案', 'abilities' => ['view', 'manage']],
         'subscriptions' => ['label' => '訂閱', 'abilities' => ['view', 'manage']],
         'apikeys' => ['label' => 'API Key', 'abilities' => ['view', 'manage']],
@@ -31,13 +32,13 @@ return [
         'billing' => [
             'label' => '計費',
             'permissions' => [
-                'plans.view', 'plans.manage', 'subscriptions.view', 'subscriptions.manage',
+                'relations.view', 'plans.view', 'plans.manage', 'subscriptions.view', 'subscriptions.manage',
                 'invoices.view', 'invoices.manage', 'features.view', 'audit.view',
             ],
         ],
         'readonly' => [
             'label' => '唯讀',
-            'permissions' => ['members.view', 'plans.view', 'subscriptions.view', 'apikeys.view', 'features.view', 'invoices.view', 'audit.view'],
+            'permissions' => ['members.view', 'relations.view', 'plans.view', 'subscriptions.view', 'apikeys.view', 'features.view', 'invoices.view', 'audit.view'],
         ],
     ],
 ];

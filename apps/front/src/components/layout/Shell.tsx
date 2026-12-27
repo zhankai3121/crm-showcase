@@ -10,6 +10,7 @@ const NAV: { to: string; label: string; end?: boolean; perm?: string; owner?: bo
   { to: '/', label: '儀表板', end: true },
   { to: '/members', label: '客戶', perm: 'members.view' },
   { to: '/sub-admins', label: '子管理員', owner: true },
+  { to: '/relations', label: '關聯總覽', perm: 'relations.view' },
   { to: '/plans', label: '方案', perm: 'plans.view' },
   { to: '/subscriptions', label: '訂閱', perm: 'subscriptions.view' },
   { to: '/api-keys', label: 'API Keys', perm: 'apikeys.view' },
